@@ -1,0 +1,1344 @@
+<?php
+/**
+ * Campaign admin form screen.
+ *
+ * @package BellePopups
+ */
+
+namespace BellePopups\Admin;
+
+use BellePopups\Domain\Campaign;
+use BellePopups\Repository\CampaignRepository;
+use BellePopups\Service\CampaignImageService;
+use BellePopups\Service\CampaignPresetService;
+use BellePopups\Service\CampaignSaveService;
+use BellePopups\Service\CampaignStatusService;
+use BellePopups\Service\CampaignTypeService;
+use BellePopups\Service\DisplayRulesService;
+use BellePopups\Service\DisplayTimingService;
+use BellePopups\Service\DeviceRulesService;
+use BellePopups\Service\FrequencyService;
+use BellePopups\Service\ScheduleService;
+use BellePopups\Service\VisualStyleService;
+use BellePopups\Support\Capabilities;
+use BellePopups\Support\Nonce;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Campaign form page.
+ */
+final class CampaignFormPage {
+	/**
+	 * Campaign repository.
+	 *
+	 * @var CampaignRepository
+	 * @param CampaignRepository $repository Repository.
+	 * @param CampaignSaveService $save_service Save service.
+	 * @param CampaignPresetService $preset_service Preset service.
+	 * @param CampaignTypeService $type_service Type service.
+	 * @param CampaignStatusService $status_service Status service.
+	 * @param DisplayRulesService $display_rules_service Display rules service.
+	 * @param DisplayTimingService $display_timing_service Display timing service.
+	 * @param DeviceRulesService $device_rules_service Device rules service.
+	 * @param FrequencyService $frequency_service Frequency service.
+	 * @param VisualStyleService $visual_style_service Visual style service.
+	 * @param CampaignImageService $campaign_image_service Campaign image service.
+	 */
+	private CampaignRepository $repository;
+
+	/**
+	 * Campaign save service.
+	 *
+	 * @var CampaignSaveService
+	 */
+	private CampaignSaveService $save_service;
+
+	/**
+	 * Campaign preset definitions.
+	 *
+	 * @var CampaignPresetService
+	 */
+	private CampaignPresetService $preset_service;
+
+	/**
+	 * Campaign type definitions.
+	 *
+	 * @var CampaignTypeService
+	 */
+	private CampaignTypeService $type_service;
+
+	/**
+	 * Campaign status definitions.
+	 *
+	 * @var CampaignStatusService
+	 */
+	private CampaignStatusService $status_service;
+
+	/**
+	 * Display rule definitions.
+	 *
+	 * @var DisplayRulesService
+	 */
+	private DisplayRulesService $display_rules_service;
+
+	/**
+	 * Display timing definitions.
+	 *
+	 * @var DisplayTimingService
+	 */
+	private DisplayTimingService $display_timing_service;
+
+	/**
+	 * Device rule definitions.
+	 *
+	 * @var DeviceRulesService
+	 */
+	private DeviceRulesService $device_rules_service;
+
+	/**
+	 * Frequency definitions.
+	 *
+	 * @var FrequencyService
+	 */
+	private FrequencyService $frequency_service;
+
+	/**
+	 * Visual style definitions.
+	 *
+	 * @var VisualStyleService
+	 */
+	private VisualStyleService $visual_style_service;
+
+	/**
+	 * Campaign image definitions.
+	 *
+	 * @var CampaignImageService
+	 */
+	private CampaignImageService $campaign_image_service;
+
+	/**
+	 * Constructor.
+	 *
+	 * @param CampaignRepository    $repository Campaign repository.
+	 * @param CampaignSaveService   $save_service Campaign save service.
+	 * @param CampaignPresetService $preset_service Campaign preset service.
+	 * @param CampaignTypeService   $type_service Campaign type service.
+	 * @param CampaignStatusService $status_service Campaign status service.
+	 * @param DisplayRulesService   $display_rules_service Display rules service.
+	 * @param DisplayTimingService  $display_timing_service Display timing service.
+	 * @param DeviceRulesService    $device_rules_service Device rules service.
+	 * @param FrequencyService      $frequency_service Frequency service.
+	 * @param VisualStyleService    $visual_style_service Visual style service.
+	 * @param CampaignImageService  $campaign_image_service Campaign image service.
+	 */
+	public function __construct( CampaignRepository $repository, CampaignSaveService $save_service, CampaignPresetService $preset_service, CampaignTypeService $type_service, CampaignStatusService $status_service, DisplayRulesService $display_rules_service, DisplayTimingService $display_timing_service, DeviceRulesService $device_rules_service, FrequencyService $frequency_service, VisualStyleService $visual_style_service, CampaignImageService $campaign_image_service ) {
+		$this->repository             = $repository;
+		$this->save_service           = $save_service;
+		$this->preset_service         = $preset_service;
+		$this->type_service           = $type_service;
+		$this->status_service         = $status_service;
+		$this->display_rules_service  = $display_rules_service;
+		$this->display_timing_service = $display_timing_service;
+		$this->device_rules_service   = $device_rules_service;
+		$this->frequency_service      = $frequency_service;
+		$this->visual_style_service   = $visual_style_service;
+		$this->campaign_image_service = $campaign_image_service;
+	}
+
+	/**
+	 * Register WordPress hooks.
+	 */
+	public function register_hooks(): void {
+		add_action( 'admin_init', array( $this, 'handle_save' ) );
+	}
+
+	/**
+	 * Handle campaign form submissions before admin output.
+	 */
+	public function handle_save(): void {
+		$posted_action = filter_input( INPUT_POST, 'bellepopups_action', FILTER_SANITIZE_FULL_SPECIAL_CHARS );
+
+		if ( 'save_campaign' !== $posted_action ) {
+			return;
+		}
+
+		if ( ! current_user_can( Capabilities::manage_plugin() ) ) {
+			wp_die( esc_html__( 'You do not have permission to save campaigns.', 'bellepopups' ) );
+		}
+
+		$nonce = filter_input( INPUT_POST, Nonce::FIELD_SAVE_CAMPAIGN, FILTER_SANITIZE_FULL_SPECIAL_CHARS );
+
+		if ( ! is_string( $nonce ) || ! wp_verify_nonce( $nonce, Nonce::ACTION_SAVE_CAMPAIGN ) ) {
+			wp_die( esc_html__( 'The session has expired. Please try again.', 'bellepopups' ) );
+		}
+
+		$campaign_id = absint( filter_input( INPUT_POST, 'campaign_id', FILTER_VALIDATE_INT ) );
+
+		if ( $campaign_id > 0 && ! $this->repository->find( $campaign_id ) ) {
+			wp_die( esc_html__( 'The campaign you are trying to save does not exist or does not belong to BellePopups.', 'bellepopups' ) );
+		}
+
+		$result = $this->save_service->save( $campaign_id, $_POST );
+
+		if ( ! $result['success'] ) {
+			$this->set_flash(
+				array(
+					'errors' => $result['errors'],
+					'data'   => $result['data'],
+				)
+			);
+
+			wp_safe_redirect( $this->get_form_url( $campaign_id, false ) );
+			exit;
+		}
+
+		wp_safe_redirect( $this->get_form_url( $result['campaign_id'], true ) );
+		exit;
+	}
+
+	/**
+	 * Render the campaign form.
+	 *
+	 * @param int $campaign_id Campaign id.
+	 */
+	public function render( int $campaign_id = 0 ): void {
+		$is_edit  = $campaign_id > 0;
+		$campaign = $is_edit ? $this->repository->find( $campaign_id ) : null;
+
+		if ( $is_edit && ! $campaign ) {
+			$this->render_missing_campaign();
+			return;
+		}
+
+		$flash                    = $this->get_flash();
+		$errors                   = isset( $flash['errors'] ) && is_array( $flash['errors'] ) ? $flash['errors'] : array();
+		$preset_id                = ! $is_edit ? sanitize_key( (string) filter_input( INPUT_GET, 'preset', FILTER_SANITIZE_FULL_SPECIAL_CHARS ) ) : '';
+		$has_preset               = '' !== $preset_id && $this->preset_service->exists( $preset_id );
+		$data                     = isset( $flash['data'] ) && is_array( $flash['data'] ) ? $flash['data'] : $this->get_campaign_data( $campaign, $preset_id );
+		$display_scopes           = $this->display_rules_service->get_scopes();
+		$display_scope            = $this->display_rules_service->normalize_scope( $data['display_scope'] );
+		$selected_location_ids    = $this->display_rules_service->sanitize_page_ids( $data['page_ids'] );
+		$location_groups          = $this->display_rules_service->get_location_groups( $selected_location_ids );
+		$timing_triggers          = $this->display_timing_service->get_triggers();
+		$trigger_type             = $this->display_timing_service->normalize_trigger( $data['trigger_type'] );
+		$frequency_types          = $this->frequency_service->get_types();
+		$frequency_type           = $this->frequency_service->normalize_type( $data['frequency_type'] );
+		$image_layouts            = $this->campaign_image_service->get_layouts();
+		$campaign_formats         = $this->visual_style_service->get_campaign_formats();
+		$button_radii             = $this->visual_style_service->get_button_radii();
+		$preview_type             = $this->type_service->normalize( $data['type'] );
+		$preview_corners          = $this->visual_style_service->normalize_corner_style( $data['corner_style'] );
+		$preview_corner_radius    = $this->visual_style_service->get_corner_radius( $preview_corners );
+		$data['campaign_format']  = VisualStyleService::DEFAULT_CAMPAIGN_FORMAT;
+		$preview_format           = VisualStyleService::DEFAULT_CAMPAIGN_FORMAT;
+		$preview_button_radius    = $this->visual_style_service->normalize_button_radius( $data['button_radius'] );
+		$preview_image            = $this->campaign_image_service->get_image_data( (int) $data['image_id'] );
+		$preview_image_layout     = $this->campaign_image_service->normalize_layout_for_type( $data['image_layout'], $preview_type );
+		$preview_image_position_x = $this->campaign_image_service->normalize_position_x( $data['image_position_x'] );
+		$preview_image_position_y = $this->campaign_image_service->normalize_position_y( $data['image_position_y'] );
+		$preview_image_overlay    = $this->campaign_image_service->normalize_overlay( $data['image_overlay'] );
+		$preview_style            = sprintf(
+			'--bellepopups-preview-bg: %1$s; --bellepopups-preview-text: %2$s; --bellepopups-preview-accent: %3$s; --bellepopups-preview-button-text: %4$s; --bellepopups-preview-close-color: %5$s; --bellepopups-preview-image: url(%6$s); --bellepopups-preview-overlay-color: %7$s; --bellepopups-preview-overlay-opacity: %8$s; --bellepopups-preview-image-position-x: %9$s%%; --bellepopups-preview-image-position-y: %10$s%%; --bellepopups-preview-border-radius: %11$s;',
+			esc_attr( $this->visual_style_service->normalize_bg_color( $data['bg_color'] ) ),
+			esc_attr( $this->visual_style_service->normalize_text_color( $data['text_color'] ) ),
+			esc_attr( $this->visual_style_service->normalize_accent_color( $data['accent_color'] ) ),
+			esc_attr( $this->visual_style_service->normalize_button_text_color( $data['button_text_color'] ) ),
+			esc_attr( $this->visual_style_service->normalize_close_color( $data['close_color'] ) ),
+			esc_url( $preview_image['url'] ),
+			esc_attr( $this->campaign_image_service->normalize_overlay_color( $data['image_overlay_color'] ) ),
+			esc_attr( (string) ( $preview_image_overlay / 100 ) ),
+			esc_attr( (string) $preview_image_position_x ),
+			esc_attr( (string) $preview_image_position_y ),
+			esc_attr( $preview_corner_radius )
+		);
+		?>
+		<div class="wrap bellepopups-admin bellepopups-admin--form">
+			<h1 class="screen-reader-text">
+				<?php echo esc_html( $is_edit ? __( 'Edit campaign', 'bellepopups' ) : __( 'Create campaign', 'bellepopups' ) ); ?>
+			</h1>
+
+			<div class="bellepopups-form-shell">
+			<div class="bellepopups-page-header">
+				<div>
+					<div class="bellepopups-page-header__title" role="heading" aria-level="2">
+						<span class="bellepopups-page-header__title-strong"><?php echo esc_html( $is_edit ? __( 'Edit visual campaign', 'bellepopups' ) : __( 'Create visual campaign', 'bellepopups' ) ); ?></span>
+						<span class="bellepopups-page-header__title-light"><?php echo esc_html__( 'popup, banner, or notice.', 'bellepopups' ); ?></span>
+					</div>
+					<p><?php echo esc_html__( 'Define message, design, and publication.', 'bellepopups' ); ?></p>
+				</div>
+
+				<a class="button bellepopups-button-secondary" href="<?php echo esc_url( admin_url( 'admin.php?page=bellepopups-campaigns' ) ); ?>">
+					<?php echo esc_html__( 'Back to campaigns', 'bellepopups' ); ?>
+				</a>
+			</div>
+
+			<?php $this->render_messages( $errors, $has_preset ); ?>
+
+			<?php
+			$editor_tabs       = array(
+				'content' => __( 'Content', 'bellepopups' ),
+				'format'  => __( 'Visual format', 'bellepopups' ),
+				'image'   => __( 'Image and design', 'bellepopups' ),
+				'design'  => __( 'Colors and borders', 'bellepopups' ),
+				'display' => __( 'Where and when', 'bellepopups' ),
+			);
+			$editor_tab_total  = count( $editor_tabs );
+			$editor_tab_number = 0;
+			?>
+
+			<form class="bellepopups-form bellepopups-form--guided" method="post" action="<?php echo esc_url( admin_url( 'admin.php?page=bellepopups-campaigns' ) ); ?>">
+				<?php Nonce::render( Nonce::ACTION_SAVE_CAMPAIGN, Nonce::FIELD_SAVE_CAMPAIGN ); ?>
+				<input type="hidden" name="bellepopups_action" value="save_campaign" />
+				<input type="hidden" name="campaign_id" value="<?php echo esc_attr( (string) $campaign_id ); ?>" />
+
+				<div class="bellepopups-form-layout bellepopups-editor-layout">
+					<nav class="bellepopups-editor-tabs" aria-label="<?php echo esc_attr__( 'Campaign editor sections', 'bellepopups' ); ?>" role="tablist" data-bellepopups-editor-tabs>
+							<?php foreach ( $editor_tabs as $editor_tab_key => $editor_tab_label ) : ?>
+								<?php
+								++$editor_tab_number;
+								$is_editor_tab_active = 1 === $editor_tab_number;
+								$editor_tab_labelled  = sprintf(
+									/* translators: 1: current editor step number, 2: total editor steps, 3: editor step label. */
+									__( 'Step %1$d of %2$d: %3$s', 'bellepopups' ),
+									$editor_tab_number,
+									$editor_tab_total,
+									$editor_tab_label
+								);
+								?>
+								<button
+									id="bellepopups-editor-tab-<?php echo esc_attr( $editor_tab_key ); ?>"
+									class="bellepopups-editor-tab<?php echo $is_editor_tab_active ? ' is-active' : ''; ?>"
+									type="button"
+									role="tab"
+									aria-selected="<?php echo $is_editor_tab_active ? 'true' : 'false'; ?>"
+									aria-controls="bellepopups-editor-panel-<?php echo esc_attr( $editor_tab_key ); ?>"
+									aria-label="<?php echo esc_attr( $editor_tab_labelled ); ?>"
+									data-bellepopups-editor-tab="<?php echo esc_attr( $editor_tab_key ); ?>"
+									<?php echo $is_editor_tab_active ? '' : 'tabindex="-1"'; ?>
+								>
+									<span class="bellepopups-editor-tab__number" aria-hidden="true"><?php echo esc_html( (string) $editor_tab_number ); ?>.</span>
+									<span class="bellepopups-editor-tab__label"><?php echo esc_html( $editor_tab_label ); ?></span>
+								</button>
+							<?php endforeach; ?>
+					</nav>
+
+					<div class="bellepopups-form-main bellepopups-editor-steps">
+						<section id="bellepopups-editor-panel-content" class="bellepopups-form-card bellepopups-editor-step bellepopups-editor-step--1 bellepopups-editor-step--white bellepopups-form-card--content" aria-labelledby="bellepopups-editor-tab-content" role="tabpanel" data-bellepopups-editor-panel="content">
+							<div class="bellepopups-editor-step__header">
+								<span class="bellepopups-editor-step__number" aria-hidden="true">1</span>
+								<div class="bellepopups-editor-step__heading">
+									<h2 id="bellepopups-campaign-content-title" class="bellepopups-editor-step__title" tabindex="-1"><?php echo esc_html__( 'Content', 'bellepopups' ); ?></h2>
+									<p class="bellepopups-form-card__intro">
+										<?php echo esc_html__( 'Message and button.', 'bellepopups' ); ?>
+									</p>
+								</div>
+							</div>
+
+							<div class="bellepopups-editor-step__body">
+								<div class="bellepopups-step-group">
+									<div class="bellepopups-field">
+										<label for="bellepopups-title"><?php echo esc_html__( 'Internal campaign name', 'bellepopups' ); ?></label>
+										<input id="bellepopups-title" class="regular-text" type="text" name="title" value="<?php echo esc_attr( $data['title'] ); ?>" required placeholder="<?php echo esc_attr__( 'Example: August facial promotion', 'bellepopups' ); ?>" />
+										<p class="description"><?php echo esc_html__( 'Only you will see it in the panel.', 'bellepopups' ); ?></p>
+									</div>
+								</div>
+
+								<div class="bellepopups-step-group">
+									<div class="bellepopups-field">
+										<label for="bellepopups-top-label"><?php echo esc_html__( 'Optional top label', 'bellepopups' ); ?></label>
+										<input id="bellepopups-top-label" class="regular-text" type="text" name="top_label" value="<?php echo esc_attr( $data['top_label'] ); ?>" maxlength="40" placeholder="<?php echo esc_attr__( 'Example: Special offer', 'bellepopups' ); ?>" aria-describedby="bellepopups-top-label-description bellepopups-top-label-compatibility" />
+										<p id="bellepopups-top-label-description" class="description"><?php echo esc_html__( 'Appears above the title.', 'bellepopups' ); ?></p>
+										<p id="bellepopups-top-label-compatibility" class="description"><?php echo esc_html__( 'The top bar, bottom bar, and compact notice do not display this label.', 'bellepopups' ); ?></p>
+									</div>
+
+									<div class="bellepopups-field">
+										<label for="bellepopups-message"><?php echo esc_html__( 'Message the customer will see', 'bellepopups' ); ?></label>
+										<textarea id="bellepopups-message" name="message" rows="1" required placeholder="<?php echo esc_attr__( 'Example: 20% off your next purchase', 'bellepopups' ); ?>"><?php echo esc_textarea( $data['message'] ); ?></textarea>
+									</div>
+
+									<div class="bellepopups-field">
+										<label for="bellepopups-trust-text"><?php echo esc_html__( 'Optional support phrase', 'bellepopups' ); ?></label>
+										<input id="bellepopups-trust-text" class="regular-text" type="text" name="trust_text" value="<?php echo esc_attr( $data['trust_text'] ); ?>" maxlength="120" placeholder="<?php echo esc_attr__( 'Example: Valid while stocks last', 'bellepopups' ); ?>" aria-describedby="bellepopups-trust-text-compatibility" />
+										<p id="bellepopups-trust-text-compatibility" class="description"><?php echo esc_html__( 'Some compact formats, such as the top and bottom bars and compact notice, do not display this text.', 'bellepopups' ); ?></p>
+									</div>
+								</div>
+
+							<div class="bellepopups-button-settings bellepopups-step-group">
+								<div class="bellepopups-form-grid">
+									<div class="bellepopups-field bellepopups-field--button-text">
+										<div class="bellepopups-button-text-heading">
+											<label for="bellepopups-button-text"><?php echo esc_html__( 'Button text', 'bellepopups' ); ?></label>
+											<input type="hidden" name="button_enabled" value="0" />
+											<label class="bellepopups-switch" for="bellepopups-button-enabled" data-bellepopups-button-enabled-control>
+												<input id="bellepopups-button-enabled" type="checkbox" name="button_enabled" value="1" <?php checked( ! empty( $data['button_enabled'] ) ); ?> data-bellepopups-button-enabled />
+												<span class="bellepopups-switch__track" aria-hidden="true">
+													<span class="bellepopups-switch__thumb"></span>
+												</span>
+												<span class="bellepopups-switch__text"><?php echo esc_html__( 'Show button', 'bellepopups' ); ?></span>
+											</label>
+										</div>
+										<div class="bellepopups-button-text-control" data-bellepopups-button-control>
+											<input id="bellepopups-button-text" class="regular-text" type="text" name="button_text" value="<?php echo esc_attr( $data['button_text'] ); ?>" placeholder="<?php echo esc_attr__( 'Example: Book appointment', 'bellepopups' ); ?>" data-bellepopups-preview-button-label data-bellepopups-button-field />
+											<div class="bellepopups-cta-suggestions" aria-label="<?php echo esc_attr__( 'Quick suggestions', 'bellepopups' ); ?>">
+												<?php foreach ( $this->get_cta_suggestions() as $cta_suggestion ) : ?>
+													<button type="button" class="button bellepopups-cta-suggestion" data-bellepopups-cta-suggestion="<?php echo esc_attr( $cta_suggestion ); ?>">
+														<?php echo esc_html( $cta_suggestion ); ?>
+													</button>
+												<?php endforeach; ?>
+											</div>
+										</div>
+									</div>
+
+									<div class="bellepopups-field" data-bellepopups-button-control>
+										<label for="bellepopups-button-url"><?php echo esc_html__( 'Button link', 'bellepopups' ); ?></label>
+										<input id="bellepopups-button-url" class="regular-text" type="url" name="button_url" value="<?php echo esc_url( $data['button_url'] ); ?>" placeholder="<?php echo esc_attr__( 'Example: https://example.com/book', 'bellepopups' ); ?>" data-bellepopups-button-field />
+										<label class="screen-reader-text" for="bellepopups-button-target"><?php echo esc_html__( 'Open button link in', 'bellepopups' ); ?></label>
+										<select id="bellepopups-button-target" name="button_target" data-bellepopups-button-field>
+											<option value="same" <?php selected( $data['button_target'], 'same' ); ?>><?php echo esc_html__( 'Same tab', 'bellepopups' ); ?></option>
+											<option value="new" <?php selected( $data['button_target'], 'new' ); ?>><?php echo esc_html__( 'New tab', 'bellepopups' ); ?></option>
+										</select>
+									</div>
+								</div>
+
+								<p class="description bellepopups-button-disabled-message" data-bellepopups-button-disabled-message hidden>
+									<?php echo esc_html__( 'Enable “Show button” to edit these options.', 'bellepopups' ); ?>
+								</p>
+							</div>
+
+							<?php $this->render_step_navigation( false, true ); ?>
+							</div>
+						</section>
+						<section id="bellepopups-editor-panel-format" class="bellepopups-form-card bellepopups-editor-step bellepopups-editor-step--2 bellepopups-editor-step--muted bellepopups-form-card--format" aria-labelledby="bellepopups-editor-tab-format" role="tabpanel" data-bellepopups-editor-panel="format">
+							<div class="bellepopups-editor-step__header">
+								<span class="bellepopups-editor-step__number" aria-hidden="true">2</span>
+								<div class="bellepopups-editor-step__heading">
+									<h2 id="bellepopups-campaign-settings-title" class="bellepopups-editor-step__title" tabindex="-1"><?php echo esc_html__( 'Visual format', 'bellepopups' ); ?></h2>
+									<p class="bellepopups-form-card__intro">
+										<?php echo esc_html__( 'Type', 'bellepopups' ); ?>
+									</p>
+								</div>
+							</div>
+
+							<div class="bellepopups-editor-step__body">
+							<input type="hidden" name="campaign_format" value="<?php echo esc_attr( VisualStyleService::DEFAULT_CAMPAIGN_FORMAT ); ?>" data-bellepopups-preview-format data-bellepopups-option-label="<?php echo esc_attr( $campaign_formats[ VisualStyleService::DEFAULT_CAMPAIGN_FORMAT ]['label'] ?? __( 'Automatic', 'bellepopups' ) ); ?>" />
+							<fieldset class="bellepopups-choice-field bellepopups-choice-field--type" data-bellepopups-choice-field>
+								<legend><?php echo esc_html__( 'Notice type', 'bellepopups' ); ?></legend>
+								<div class="bellepopups-radio-card-grid bellepopups-radio-card-grid--type">
+									<?php
+									foreach ( $this->type_service->get_types() as $type => $type_data ) :
+										$thumbnail_filename = $this->preset_service->get_type_thumbnail_filename( $type );
+										?>
+										<label class="bellepopups-radio-card bellepopups-radio-card--type">
+											<input id="bellepopups-type-<?php echo esc_attr( $type ); ?>" type="radio" name="type" value="<?php echo esc_attr( $type ); ?>" required <?php checked( $data['type'], $type ); ?> data-bellepopups-summary-source="type" data-bellepopups-option-label="<?php echo esc_attr( $type_data['label'] ); ?>" />
+											<span class="bellepopups-option-preview bellepopups-option-preview--type bellepopups-option-preview--type-<?php echo esc_attr( str_replace( '_', '-', $type ) ); ?>" aria-hidden="true">
+												<img src="<?php echo esc_url( BELLEPOPUPS_URL . 'assets/images/campaign-presets/' . $thumbnail_filename ); ?>" alt="" loading="lazy" decoding="async" />
+											</span>
+											<span class="bellepopups-radio-card__body">
+												<span class="bellepopups-radio-card__title"><?php echo esc_html( $type_data['label'] ); ?></span>
+											</span>
+										</label>
+									<?php endforeach; ?>
+								</div>
+							</fieldset>
+
+							<?php $this->render_step_navigation( true, true ); ?>
+							</div>
+						</section>
+						<section id="bellepopups-editor-panel-image" class="bellepopups-form-card bellepopups-editor-step bellepopups-editor-step--3 bellepopups-editor-step--white bellepopups-form-card--image" aria-labelledby="bellepopups-editor-tab-image" role="tabpanel" data-bellepopups-editor-panel="image">
+							<div class="bellepopups-editor-step__header">
+								<span class="bellepopups-editor-step__number" aria-hidden="true">3</span>
+								<div class="bellepopups-editor-step__heading">
+									<h2 id="bellepopups-campaign-image-title" class="bellepopups-editor-step__title" tabindex="-1"><?php echo esc_html__( 'Image and design', 'bellepopups' ); ?></h2>
+									<p class="bellepopups-form-card__intro">
+										<?php echo esc_html__( 'Optional image.', 'bellepopups' ); ?>
+									</p>
+								</div>
+							</div>
+
+							<div class="bellepopups-editor-step__body">
+							<div class="bellepopups-image-picker bellepopups-media-panel" data-bellepopups-image-picker data-bellepopups-image-url="<?php echo esc_url( $preview_image['url'] ); ?>" data-bellepopups-image-thumb="<?php echo esc_url( $preview_image['thumb'] ); ?>" data-bellepopups-image-alt="<?php echo esc_attr( $preview_image['alt'] ); ?>">
+								<input type="hidden" name="image_id" value="<?php echo esc_attr( (string) $data['image_id'] ); ?>" data-bellepopups-image-id />
+								<div class="bellepopups-media-panel__preview">
+									<div class="bellepopups-image-picker__preview <?php echo empty( $preview_image['thumb'] ) ? 'is-empty' : ''; ?>" data-bellepopups-image-preview>
+										<?php
+										if ( ! empty( $preview_image['thumb'] ) ) :
+											?>
+											<img src="<?php echo esc_url( $preview_image['thumb'] ); ?>" alt="<?php echo esc_attr__( 'Selected image for the campaign', 'bellepopups' ); ?>" data-bellepopups-image-preview-img />
+											<?php
+										else :
+											?>
+											<img src="" alt="<?php echo esc_attr__( 'Selected image for the campaign', 'bellepopups' ); ?>" data-bellepopups-image-preview-img hidden />
+											<span data-bellepopups-image-empty><?php echo esc_html__( 'No image', 'bellepopups' ); ?></span>
+										<?php endif; ?>
+									</div>
+								</div>
+								<div class="bellepopups-media-panel__body">
+									<div class="bellepopups-media-panel__heading">
+										<strong><?php echo esc_html__( 'Image', 'bellepopups' ); ?></strong>
+										<span><?php echo esc_html__( 'Optional.', 'bellepopups' ); ?></span>
+									</div>
+									<div class="bellepopups-image-picker__actions">
+										<button type="button" class="button bellepopups-button-secondary" data-bellepopups-image-select>
+											<?php echo esc_html( empty( $preview_image['thumb'] ) ? __( 'Select image', 'bellepopups' ) : __( 'Change image', 'bellepopups' ) ); ?>
+										</button>
+										<button type="button" class="button bellepopups-button-secondary" data-bellepopups-image-remove <?php echo empty( $preview_image['thumb'] ) ? 'hidden' : ''; ?>>
+											<?php echo esc_html__( 'Remove', 'bellepopups' ); ?>
+										</button>
+									</div>
+								</div>
+							</div>
+							<fieldset class="bellepopups-choice-field bellepopups-choice-field--image-layout" data-bellepopups-choice-field>
+								<legend><?php echo esc_html__( 'Image placement', 'bellepopups' ); ?></legend>
+								<div class="bellepopups-radio-card-grid bellepopups-radio-card-grid--image-layout">
+									<?php
+									foreach ( $image_layouts as $layout => $layout_data ) :
+										?>
+										<label class="bellepopups-radio-card bellepopups-radio-card--image-layout">
+											<input id="bellepopups-image-layout-<?php echo esc_attr( $layout ); ?>" type="radio" name="image_layout" value="<?php echo esc_attr( $layout ); ?>" <?php checked( $data['image_layout'], $layout ); ?> aria-describedby="bellepopups-image-layout-message" data-bellepopups-image-layout data-bellepopups-option-label="<?php echo esc_attr( $layout_data['label'] ); ?>" />
+											<span class="bellepopups-option-preview bellepopups-option-preview--image bellepopups-option-preview--image-<?php echo esc_attr( $layout ); ?>" aria-hidden="true"><span></span></span>
+											<span class="bellepopups-radio-card__body">
+												<span class="bellepopups-radio-card__title"><?php echo esc_html( $layout_data['label'] ); ?></span>
+											</span>
+										</label>
+									<?php endforeach; ?>
+								</div>
+								<p id="bellepopups-image-layout-message" class="description bellepopups-image-layout-message" aria-live="polite" data-bellepopups-image-layout-message></p>
+							</fieldset>
+
+							<div class="bellepopups-form-grid bellepopups-form-grid--image-controls">
+								<div class="bellepopups-field bellepopups-field--range bellepopups-field--image-position-x">
+									<div class="bellepopups-range-heading">
+										<label for="bellepopups-image-position-x"><?php echo esc_html__( 'Horizontal image position', 'bellepopups' ); ?></label>
+										<span class="bellepopups-range-value" data-bellepopups-image-position-x-value><?php echo esc_html( (string) $preview_image_position_x ); ?> %</span>
+									</div>
+									<input id="bellepopups-image-position-x" type="range" name="image_position_x" value="<?php echo esc_attr( (string) $preview_image_position_x ); ?>" min="0" max="100" step="1" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?php echo esc_attr( (string) $preview_image_position_x ); ?>" aria-valuetext="<?php echo esc_attr( sprintf( '%d %%', $preview_image_position_x ) ); ?>" data-bellepopups-image-position-x />
+									<div class="bellepopups-range-labels" aria-hidden="true">
+										<span><?php echo esc_html__( 'Left', 'bellepopups' ); ?></span>
+										<span><?php echo esc_html__( 'Center', 'bellepopups' ); ?></span>
+										<span><?php echo esc_html__( 'Right', 'bellepopups' ); ?></span>
+									</div>
+								</div>
+
+								<div class="bellepopups-field bellepopups-field--range bellepopups-field--image-position-y">
+									<div class="bellepopups-range-heading">
+										<label for="bellepopups-image-position-y"><?php echo esc_html__( 'Vertical image position', 'bellepopups' ); ?></label>
+										<span class="bellepopups-range-value" data-bellepopups-image-position-y-value><?php echo esc_html( (string) $preview_image_position_y ); ?> %</span>
+									</div>
+									<input id="bellepopups-image-position-y" type="range" name="image_position_y" value="<?php echo esc_attr( (string) $preview_image_position_y ); ?>" min="0" max="100" step="1" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?php echo esc_attr( (string) $preview_image_position_y ); ?>" aria-valuetext="<?php echo esc_attr( sprintf( '%d %%', $preview_image_position_y ) ); ?>" data-bellepopups-image-position-y />
+									<div class="bellepopups-range-labels" aria-hidden="true">
+										<span><?php echo esc_html__( 'Top', 'bellepopups' ); ?></span>
+										<span><?php echo esc_html__( 'Center', 'bellepopups' ); ?></span>
+										<span><?php echo esc_html__( 'Bottom', 'bellepopups' ); ?></span>
+									</div>
+								</div>
+
+								<div class="bellepopups-field bellepopups-field--range bellepopups-field--image-overlay" data-bellepopups-image-dependent-control>
+									<div class="bellepopups-range-heading">
+										<label for="bellepopups-image-overlay"><?php echo esc_html__( 'Darken image', 'bellepopups' ); ?></label>
+										<span class="bellepopups-range-value" data-bellepopups-image-overlay-value><?php echo esc_html( (string) $preview_image_overlay ); ?> %</span>
+									</div>
+									<input id="bellepopups-image-overlay" type="range" name="image_overlay" value="<?php echo esc_attr( (string) $data['image_overlay'] ); ?>" min="0" max="80" step="5" aria-valuemin="0" aria-valuemax="80" aria-valuenow="<?php echo esc_attr( (string) $preview_image_overlay ); ?>" aria-valuetext="<?php echo esc_attr( sprintf( '%d %%', $preview_image_overlay ) ); ?>" aria-describedby="bellepopups-image-overlay-availability" data-bellepopups-image-overlay data-bellepopups-image-dependent-input />
+									<p class="description"><?php echo esc_html__( 'Improves readability.', 'bellepopups' ); ?></p>
+									<p id="bellepopups-image-overlay-availability" class="description bellepopups-image-dependent-message" data-bellepopups-image-dependent-message hidden><?php echo esc_html__( 'Available only with a background image.', 'bellepopups' ); ?></p>
+								</div>
+
+								<div class="bellepopups-field bellepopups-field--color bellepopups-field--image-overlay-color" data-bellepopups-image-dependent-control>
+									<label for="bellepopups-image-overlay-color"><?php echo esc_html__( 'Overlay color', 'bellepopups' ); ?></label>
+									<input id="bellepopups-image-overlay-color" type="color" name="image_overlay_color" value="<?php echo esc_attr( $data['image_overlay_color'] ); ?>" aria-describedby="bellepopups-image-overlay-color-availability" data-bellepopups-image-overlay-color data-bellepopups-image-dependent-input />
+									<p id="bellepopups-image-overlay-color-availability" class="description bellepopups-image-dependent-message" data-bellepopups-image-dependent-message hidden><?php echo esc_html__( 'Available only with a background image.', 'bellepopups' ); ?></p>
+								</div>
+							</div>
+
+							<?php $this->render_step_navigation( true, true ); ?>
+							</div>
+						</section>
+
+						<section id="bellepopups-editor-panel-design" class="bellepopups-form-card bellepopups-editor-step bellepopups-editor-step--4 bellepopups-editor-step--muted bellepopups-form-card--design" aria-labelledby="bellepopups-editor-tab-design" role="tabpanel" data-bellepopups-editor-panel="design">
+							<div class="bellepopups-editor-step__header">
+								<span class="bellepopups-editor-step__number" aria-hidden="true">4</span>
+								<div class="bellepopups-editor-step__heading">
+									<h2 id="bellepopups-campaign-design-title" class="bellepopups-editor-step__title" tabindex="-1"><?php echo esc_html__( 'Colors and borders', 'bellepopups' ); ?></h2>
+									<p class="bellepopups-form-card__intro">
+										<?php echo esc_html__( 'Palette, corners, and button shape.', 'bellepopups' ); ?>
+									</p>
+								</div>
+							</div>
+
+							<div class="bellepopups-editor-step__body">
+							<div class="bellepopups-form-grid bellepopups-form-grid--colors">
+								<div class="bellepopups-field bellepopups-field--color">
+									<label for="bellepopups-bg-color"><?php echo esc_html__( 'Background color', 'bellepopups' ); ?></label>
+									<input id="bellepopups-bg-color" type="color" name="bg_color" value="<?php echo esc_attr( $data['bg_color'] ); ?>" data-bellepopups-preview-bg />
+								</div>
+
+								<div class="bellepopups-field bellepopups-field--color">
+									<label for="bellepopups-text-color"><?php echo esc_html__( 'Text color', 'bellepopups' ); ?></label>
+									<input id="bellepopups-text-color" type="color" name="text_color" value="<?php echo esc_attr( $data['text_color'] ); ?>" data-bellepopups-preview-text />
+								</div>
+
+								<div class="bellepopups-field bellepopups-field--color">
+									<label for="bellepopups-accent-color"><?php echo esc_html__( 'Button color', 'bellepopups' ); ?></label>
+									<input id="bellepopups-accent-color" type="color" name="accent_color" value="<?php echo esc_attr( $data['accent_color'] ); ?>" data-bellepopups-preview-accent />
+								</div>
+
+								<div class="bellepopups-field bellepopups-field--color" data-bellepopups-button-control>
+									<label for="bellepopups-button-text-color"><?php echo esc_html__( 'Button text color', 'bellepopups' ); ?></label>
+									<input id="bellepopups-button-text-color" type="color" name="button_text_color" value="<?php echo esc_attr( $data['button_text_color'] ); ?>" data-bellepopups-preview-button-text data-bellepopups-button-field />
+								</div>
+
+								<div class="bellepopups-field bellepopups-field--color">
+									<label for="bellepopups-close-color"><?php echo esc_html__( 'Close X color', 'bellepopups' ); ?></label>
+									<input id="bellepopups-close-color" type="color" name="close_color" value="<?php echo esc_attr( $data['close_color'] ); ?>" data-bellepopups-preview-close />
+								</div>
+							</div>
+							<div class="bellepopups-field bellepopups-field--corner-style">
+								<label for="bellepopups-corner-style"><?php echo esc_html__( 'Corner shape', 'bellepopups' ); ?></label>
+								<select id="bellepopups-corner-style" name="corner_style" data-bellepopups-preview-corners>
+									<?php foreach ( $this->visual_style_service->get_corner_styles() as $corner_style => $corner_data ) : ?>
+										<option value="<?php echo esc_attr( $corner_style ); ?>" <?php selected( $data['corner_style'], $corner_style ); ?>>
+											<?php echo esc_html( $corner_data['label'] ); ?>
+										</option>
+									<?php endforeach; ?>
+								</select>
+							</div>
+
+							<div class="bellepopups-choice-field bellepopups-choice-field--button-radius" data-bellepopups-choice-field data-bellepopups-button-options>
+								<div class="bellepopups-choice-heading">
+									<span><?php echo esc_html__( 'Button shape', 'bellepopups' ); ?></span>
+								</div>
+								<fieldset class="bellepopups-button-radius-options" data-bellepopups-button-radius-fieldset>
+									<legend class="screen-reader-text"><?php echo esc_html__( 'Button shape', 'bellepopups' ); ?></legend>
+									<div class="bellepopups-radio-card-grid bellepopups-radio-card-grid--button-radius">
+										<?php
+										foreach ( $button_radii as $button_radius => $radius_data ) :
+											?>
+											<label class="bellepopups-radio-card bellepopups-radio-card--button-radius">
+												<input id="bellepopups-button-radius-<?php echo esc_attr( $button_radius ); ?>" type="radio" name="button_radius" value="<?php echo esc_attr( $button_radius ); ?>" <?php checked( $data['button_radius'], $button_radius ); ?> data-bellepopups-preview-button-radius data-bellepopups-option-label="<?php echo esc_attr( $radius_data['label'] ); ?>" />
+												<span class="bellepopups-option-preview bellepopups-option-preview--button bellepopups-option-preview--button-<?php echo esc_attr( $button_radius ); ?>" aria-hidden="true"><span></span></span>
+												<span class="bellepopups-radio-card__body">
+													<span class="bellepopups-radio-card__title"><?php echo esc_html( $radius_data['label'] ); ?></span>
+												</span>
+											</label>
+										<?php endforeach; ?>
+									</div>
+								</fieldset>
+							</div>
+							<?php $this->render_step_navigation( true, true ); ?>
+							</div>
+						</section>
+						<section id="bellepopups-editor-panel-display" class="bellepopups-form-card bellepopups-editor-step bellepopups-editor-step--5 bellepopups-editor-step--white bellepopups-form-card--display" aria-labelledby="bellepopups-editor-tab-display" role="tabpanel" data-bellepopups-editor-panel="display">
+							<div class="bellepopups-editor-step__header">
+								<span class="bellepopups-editor-step__number" aria-hidden="true">5</span>
+								<div class="bellepopups-editor-step__heading">
+									<h2 id="bellepopups-campaign-display-title" class="bellepopups-editor-step__title" tabindex="-1"><?php echo esc_html__( 'Where and when', 'bellepopups' ); ?></h2>
+									<p class="bellepopups-form-card__intro">
+										<?php echo esc_html__( 'Location, devices, dates, frequency, and status.', 'bellepopups' ); ?>
+									</p>
+								</div>
+							</div>
+
+							<div class="bellepopups-editor-step__body">
+							<div class="bellepopups-step-group">
+								<div class="bellepopups-field">
+									<label for="bellepopups-display-scope"><?php echo esc_html__( 'Where it appears', 'bellepopups' ); ?></label>
+									<select id="bellepopups-display-scope" name="display_scope" data-bellepopups-display-scope data-bellepopups-summary-source="display">
+										<?php
+										foreach ( $display_scopes as $scope => $scope_data ) :
+											?>
+											<option value="<?php echo esc_attr( $scope ); ?>" <?php selected( $display_scope, $scope ); ?>>
+												<?php echo esc_html( $scope_data['label'] ); ?>
+											</option>
+										<?php endforeach; ?>
+									</select>
+									<p class="description"><?php echo esc_html__( 'Whole website, homepage, or specific locations.', 'bellepopups' ); ?></p>
+								</div>
+
+								<?php $this->render_location_picker( $location_groups, $selected_location_ids ); ?>
+
+								<div class="bellepopups-field">
+									<label for="bellepopups-device-scope"><?php echo esc_html__( 'Devices', 'bellepopups' ); ?></label>
+									<select id="bellepopups-device-scope" name="device_scope" data-bellepopups-summary-source="device">
+										<?php foreach ( $this->device_rules_service->get_scopes() as $device_scope => $scope_data ) : ?>
+											<option value="<?php echo esc_attr( $device_scope ); ?>" <?php selected( $data['device_scope'], $device_scope ); ?>>
+												<?php echo esc_html( $scope_data['label'] ); ?>
+											</option>
+										<?php endforeach; ?>
+									</select>
+									<p class="description"><?php echo esc_html__( 'All, mobile, or desktop.', 'bellepopups' ); ?></p>
+								</div>
+							</div>
+
+							<div class="bellepopups-step-group">
+								<div class="bellepopups-form-grid">
+									<div class="bellepopups-field">
+										<label for="bellepopups-start-date"><?php echo esc_html__( 'Start date', 'bellepopups' ); ?></label>
+										<input id="bellepopups-start-date" type="text" value="<?php echo esc_attr( $this->format_date_for_display( (string) $data['start_date'] ) ); ?>" placeholder="<?php echo esc_attr( $this->format_date_for_display( current_time( 'Y-m-d' ) ) ); ?>" inputmode="numeric" autocomplete="off" data-bellepopups-datepicker data-bellepopups-date-hidden="#bellepopups-start-date-iso" />
+										<input id="bellepopups-start-date-iso" type="hidden" name="start_date" value="<?php echo esc_attr( (string) $data['start_date'] ); ?>" data-bellepopups-date-iso />
+										<p class="description"><?php echo esc_html__( 'Empty: from now.', 'bellepopups' ); ?></p>
+									</div>
+
+									<div class="bellepopups-field">
+										<label for="bellepopups-end-date"><?php echo esc_html__( 'End date', 'bellepopups' ); ?></label>
+										<input id="bellepopups-end-date" type="text" value="<?php echo esc_attr( $this->format_date_for_display( (string) $data['end_date'] ) ); ?>" placeholder="<?php echo esc_attr( $this->format_date_for_display( gmdate( 'Y-m-d', strtotime( '+30 days' ) ) ) ); ?>" inputmode="numeric" autocomplete="off" data-bellepopups-datepicker data-bellepopups-date-hidden="#bellepopups-end-date-iso" />
+										<input id="bellepopups-end-date-iso" type="hidden" name="end_date" value="<?php echo esc_attr( (string) $data['end_date'] ); ?>" data-bellepopups-date-iso />
+										<p class="description"><?php echo esc_html__( 'Empty: no end date.', 'bellepopups' ); ?></p>
+									</div>
+								</div>
+
+								<div class="bellepopups-field">
+									<label for="bellepopups-trigger-type"><?php echo esc_html__( 'When it appears', 'bellepopups' ); ?></label>
+									<select id="bellepopups-trigger-type" name="trigger_type" data-bellepopups-trigger-type data-bellepopups-summary-source="trigger">
+										<?php
+										foreach ( $timing_triggers as $trigger => $trigger_data ) :
+											?>
+											<option value="<?php echo esc_attr( $trigger ); ?>" <?php selected( $data['trigger_type'], $trigger ); ?>>
+												<?php echo esc_html( $trigger_data['label'] ); ?>
+											</option>
+										<?php endforeach; ?>
+									</select>
+									<p class="description"><?php echo esc_html__( 'Delaying usually feels less intrusive.', 'bellepopups' ); ?></p>
+								</div>
+
+								<div class="bellepopups-form-grid">
+									<div class="bellepopups-field" data-bellepopups-delay-field>
+										<label for="bellepopups-delay-seconds"><?php echo esc_html__( 'Delay seconds', 'bellepopups' ); ?></label>
+										<input id="bellepopups-delay-seconds" type="number" name="delay_seconds" value="<?php echo esc_attr( (string) $data['delay_seconds'] ); ?>" min="0" max="60" step="1" />
+									</div>
+
+									<div class="bellepopups-field" data-bellepopups-scroll-field>
+										<label for="bellepopups-scroll-percent"><?php echo esc_html__( 'Scroll percentage', 'bellepopups' ); ?></label>
+										<input id="bellepopups-scroll-percent" type="number" name="scroll_percent" value="<?php echo esc_attr( (string) $data['scroll_percent'] ); ?>" min="10" max="90" step="1" />
+										<p class="description"><?php echo esc_html__( 'Recommended: 40%.', 'bellepopups' ); ?></p>
+									</div>
+								</div>
+							</div>
+
+							<div class="bellepopups-step-group">
+								<div class="bellepopups-field">
+									<label for="bellepopups-frequency-type"><?php echo esc_html__( 'How often to show again', 'bellepopups' ); ?></label>
+									<select id="bellepopups-frequency-type" name="frequency_type" data-bellepopups-frequency-type data-bellepopups-summary-source="frequency">
+										<?php
+										foreach ( $frequency_types as $frequency => $frequency_data ) :
+											?>
+											<option value="<?php echo esc_attr( $frequency ); ?>" <?php selected( $data['frequency_type'], $frequency ); ?>>
+												<?php echo esc_html( $frequency_data['label'] ); ?>
+											</option>
+										<?php endforeach; ?>
+									</select>
+									<p class="description"><?php echo esc_html__( 'Avoid showing it too often.', 'bellepopups' ); ?></p>
+								</div>
+
+								<div class="bellepopups-field" data-bellepopups-frequency-days-field>
+									<label for="bellepopups-frequency-days"><?php echo esc_html__( 'Days before showing again', 'bellepopups' ); ?></label>
+									<input id="bellepopups-frequency-days" type="number" name="frequency_days" value="<?php echo esc_attr( (string) $data['frequency_days'] ); ?>" min="1" max="365" step="1" />
+								</div>
+							</div>
+
+							<div class="bellepopups-step-group">
+								<div class="bellepopups-field">
+									<label for="bellepopups-status"><?php echo esc_html__( 'Status', 'bellepopups' ); ?></label>
+									<select id="bellepopups-status" name="status" required data-bellepopups-summary-source="status">
+										<?php foreach ( $this->status_service->get_statuses() as $status => $status_data ) : ?>
+											<option value="<?php echo esc_attr( $status ); ?>" <?php selected( $data['status'], $status ); ?>>
+												<?php echo esc_html( $status_data['label'] ); ?>
+											</option>
+										<?php endforeach; ?>
+									</select>
+								</div>
+							</div>
+
+							<div class="bellepopups-form-actions">
+								<?php $this->render_step_navigation_button( 'previous' ); ?>
+								<button type="submit" class="button button-primary bellepopups-button-primary">
+									<?php echo esc_html__( 'Save campaign', 'bellepopups' ); ?>
+								</button>
+							</div>
+							</div>
+						</section>
+					</div>
+
+					<aside class="bellepopups-form-sidebar" aria-label="<?php echo esc_attr__( 'Campaign summary', 'bellepopups' ); ?>">
+						<section class="bellepopups-summary-card">
+							<h2><?php echo esc_html__( 'Summary', 'bellepopups' ); ?></h2>
+							<dl>
+								<div>
+									<dt><?php echo esc_html__( 'Type', 'bellepopups' ); ?></dt>
+									<dd data-bellepopups-summary-target="type"><?php echo esc_html( $this->type_service->get_label( (string) $data['type'] ) ); ?></dd>
+								</div>
+								<div>
+									<dt><?php echo esc_html__( 'Status', 'bellepopups' ); ?></dt>
+									<dd data-bellepopups-summary-target="status"><?php echo esc_html( $this->status_service->get_label( (string) $data['status'] ) ); ?></dd>
+								</div>
+								<div>
+									<dt><?php echo esc_html__( 'Image', 'bellepopups' ); ?></dt>
+									<dd data-bellepopups-summary-target="image"><?php echo esc_html( ! empty( $preview_image['url'] ) && 'none' !== $preview_image_layout ? ( $image_layouts[ $preview_image_layout ]['label'] ?? __( 'With image', 'bellepopups' ) ) : __( 'No image', 'bellepopups' ) ); ?></dd>
+								</div>
+								<div>
+									<dt><?php echo esc_html__( 'Button', 'bellepopups' ); ?></dt>
+									<dd data-bellepopups-summary-target="button"><?php echo esc_html( $this->get_button_summary_for_form( $data, $button_radii ) ); ?></dd>
+								</div>
+								<div>
+									<dt><?php echo esc_html__( 'Device', 'bellepopups' ); ?></dt>
+									<dd data-bellepopups-summary-target="device"><?php echo esc_html( $this->device_rules_service->get_label( (string) $data['device_scope'] ) ); ?></dd>
+								</div>
+								<div>
+									<dt><?php echo esc_html__( 'Location', 'bellepopups' ); ?></dt>
+									<dd data-bellepopups-summary-target="display"><?php echo esc_html( $display_scopes[ $display_scope ]['label'] ); ?></dd>
+								</div>
+								<div>
+									<dt><?php echo esc_html__( 'Schedule', 'bellepopups' ); ?></dt>
+									<dd data-bellepopups-summary-target="schedule"><?php echo esc_html( $this->get_schedule_summary_for_form( $data ) ); ?></dd>
+								</div>
+								<div>
+									<dt><?php echo esc_html__( 'Appearance timing', 'bellepopups' ); ?></dt>
+									<dd data-bellepopups-summary-target="trigger"><?php echo esc_html( $timing_triggers[ $trigger_type ]['label'] ); ?></dd>
+								</div>
+								<div>
+									<dt><?php echo esc_html__( 'Frequency', 'bellepopups' ); ?></dt>
+									<dd data-bellepopups-summary-target="frequency"><?php echo esc_html( $frequency_types[ $frequency_type ]['label'] ); ?></dd>
+								</div>
+							</dl>
+						</section>
+
+						<section class="bellepopups-live-preview bellepopups-live-preview--<?php echo esc_attr( str_replace( '_', '-', $preview_type ) ); ?> bellepopups-live-preview--corners-<?php echo esc_attr( $preview_corners ); ?> bellepopups-live-preview--format-<?php echo esc_attr( $preview_format ); ?> bellepopups-live-preview--button-<?php echo esc_attr( $preview_button_radius ); ?> bellepopups-live-preview--image-<?php echo esc_attr( $preview_image_layout ); ?> <?php echo ! empty( $preview_image['url'] ) && 'none' !== $preview_image_layout ? 'bellepopups-live-preview--has-image' : ''; ?> is-desktop-preview" data-bellepopups-live-preview data-preview-device="desktop" style="<?php echo esc_attr( $preview_style ); ?>">
+							<div class="bellepopups-live-preview__header">
+								<h2><?php echo esc_html__( 'Preview', 'bellepopups' ); ?></h2>
+								<div class="bellepopups-live-preview__device-toggle" role="group" aria-label="<?php echo esc_attr__( 'Preview size', 'bellepopups' ); ?>">
+									<button type="button" class="bellepopups-live-preview__device is-active" data-bellepopups-preview-device="desktop" aria-label="<?php echo esc_attr__( 'Desktop preview', 'bellepopups' ); ?>" title="<?php echo esc_attr__( 'Desktop preview', 'bellepopups' ); ?>" aria-pressed="true">
+										<svg class="bellepopups-live-preview__device-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+											<rect x="4" y="5" width="16" height="11" rx="2"></rect>
+											<path d="M12 16v4"></path>
+											<path d="M9 20h6"></path>
+										</svg>
+									</button>
+									<button type="button" class="bellepopups-live-preview__device" data-bellepopups-preview-device="mobile" aria-label="<?php echo esc_attr__( 'Mobile preview', 'bellepopups' ); ?>" title="<?php echo esc_attr__( 'Mobile preview', 'bellepopups' ); ?>" aria-pressed="false">
+										<svg class="bellepopups-live-preview__device-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+											<rect x="7" y="3" width="10" height="18" rx="2.5"></rect>
+											<path d="M10 6h4"></path>
+											<path d="M11 18h2"></path>
+										</svg>
+									</button>
+								</div>
+							</div>
+							<p><?php echo esc_html__( 'Check how your campaign will look while you prepare it.', 'bellepopups' ); ?></p>
+							<div class="bellepopups-live-preview__stage">
+								<div class="bellepopups-live-preview__browser">
+									<span></span>
+									<span></span>
+									<span></span>
+								</div>
+								<div class="bellepopups-live-preview__screen bellepopups-live-preview__screen--canonical">
+									<div class="bellepopups-canonical-preview-host" data-bellepopups-preview-home>
+										<iframe
+											class="bellepopups-canonical-preview-frame"
+											data-bellepopups-preview-frame
+											data-bellepopups-frontend-css="<?php echo esc_url( BELLEPOPUPS_URL . 'assets/css/frontend.css' ); ?>"
+											data-bellepopups-close-label="<?php echo esc_attr__( 'Close campaign', 'bellepopups' ); ?>"
+											title="<?php echo esc_attr__( 'Live campaign preview', 'bellepopups' ); ?>"
+											tabindex="-1"
+										></iframe>
+									</div>
+								</div>
+							</div>
+							<p class="bellepopups-live-preview__button-note" data-bellepopups-live-button-note hidden>
+								<?php echo esc_html__( 'The button is shown as a reference and does not navigate in this view.', 'bellepopups' ); ?>
+							</p>
+							<div class="bellepopups-live-preview__test">
+								<button type="button" class="button button-primary bellepopups-button-primary" data-bellepopups-test-trigger aria-controls="bellepopups-test-preview" aria-expanded="false" aria-haspopup="dialog">
+									<?php echo esc_html__( 'Test campaign', 'bellepopups' ); ?>
+								</button>
+								<p><?php echo esc_html__( 'Check how the campaign will appear without leaving the panel.', 'bellepopups' ); ?></p>
+							</div>
+						</section>
+
+					</aside>
+				</div>
+			</form>
+			</div>
+
+			<button
+				type="button"
+				class="button button-primary bellepopups-button-primary bellepopups-mobile-preview-trigger"
+				data-bellepopups-mobile-preview-trigger
+				aria-controls="bellepopups-test-preview"
+				aria-expanded="false"
+				aria-haspopup="dialog"
+			>
+				<span class="dashicons dashicons-visibility" aria-hidden="true"></span>
+				<span><?php echo esc_html__( 'Preview', 'bellepopups' ); ?></span>
+			</button>
+
+			<div id="bellepopups-test-preview" class="bellepopups-test-preview" data-bellepopups-test-preview hidden>
+				<div class="bellepopups-test-preview__overlay" data-bellepopups-test-overlay hidden></div>
+				<section class="bellepopups-canonical-test-shell" data-bellepopups-test-campaign role="dialog" aria-modal="true" aria-labelledby="bellepopups-functional-preview-title" aria-hidden="true">
+					<span id="bellepopups-functional-preview-title" class="bellepopups-test-preview__badge"><?php echo esc_html__( 'Test view', 'bellepopups' ); ?></span>
+					<button type="button" class="bellepopups-test-preview__close" data-bellepopups-test-close aria-label="<?php echo esc_attr__( 'Close preview', 'bellepopups' ); ?>">
+						<span aria-hidden="true">&times;</span>
+					</button>
+					<div class="bellepopups-canonical-test-host" data-bellepopups-test-frame-host></div>
+				</section>
+			</div>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Build a form URL.
+	 *
+	 * @param int  $campaign_id Campaign id.
+	 * @param bool $saved Saved.
+	 */
+	private function get_form_url( int $campaign_id, bool $saved ): string {
+		$args = array(
+			'page'   => 'bellepopups-campaigns',
+			'action' => $campaign_id > 0 ? 'edit' : 'new',
+		);
+
+		if ( $campaign_id > 0 ) {
+			$args['campaign_id'] = $campaign_id;
+		}
+
+		if ( $saved ) {
+			$args['saved'] = 1;
+		}
+
+		return admin_url( add_query_arg( $args, 'admin.php' ) );
+	}
+
+	/**
+	 * Render bottom navigation between editor steps.
+	 *
+	 * @param bool $has_previous Whether to show the previous button.
+	 * @param bool $has_next     Whether to show the next button.
+	 */
+	private function render_step_navigation( bool $has_previous, bool $has_next ): void {
+		$classes = array( 'bellepopups-step-navigation' );
+
+		if ( ! $has_previous ) {
+			$classes[] = 'bellepopups-step-navigation--next-only';
+		}
+		?>
+		<div class="<?php echo esc_attr( implode( ' ', $classes ) ); ?>" data-bellepopups-step-navigation>
+			<?php
+			if ( $has_previous ) {
+				$this->render_step_navigation_button( 'previous' );
+			}
+
+			if ( $has_next ) {
+				$this->render_step_navigation_button( 'next' );
+			}
+			?>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Render one editor step navigation button.
+	 *
+	 * @param string $direction Direction, previous or next.
+	 */
+	private function render_step_navigation_button( string $direction ): void {
+		$is_previous = 'previous' === $direction;
+		$classes     = $is_previous ? 'button bellepopups-button-secondary bellepopups-step-navigation__button' : 'button button-primary bellepopups-button-primary bellepopups-step-navigation__button';
+		$label       = $is_previous ? __( 'Previous', 'bellepopups' ) : __( 'Next', 'bellepopups' );
+		$aria_label  = $is_previous ? __( 'Go to the previous step', 'bellepopups' ) : __( 'Go to the next step', 'bellepopups' );
+		?>
+		<button type="button" class="<?php echo esc_attr( $classes ); ?>" data-bellepopups-step-nav="<?php echo esc_attr( $direction ); ?>" aria-label="<?php echo esc_attr( $aria_label ); ?>">
+			<?php echo esc_html( $label ); ?>
+		</button>
+		<?php
+	}
+
+	/**
+	 * Render the grouped location picker while keeping the existing page_ids field name.
+	 *
+	 * @param array<string, array{label:string,items:\WP_Post[]}> $location_groups Location groups.
+	 * @param int[]                                               $selected_ids Selected ids.
+	 */
+	private function render_location_picker( array $location_groups, array $selected_ids ): void {
+		$selected_ids = $this->display_rules_service->sanitize_page_ids( $selected_ids );
+		$first_type   = array_key_first( $location_groups );
+		$picker_id    = wp_unique_id( 'bellepopups-location-picker-' );
+		?>
+		<div class="bellepopups-field bellepopups-field--locations" data-bellepopups-page-rule-field data-bellepopups-location-picker>
+			<div class="bellepopups-location-picker__header">
+				<span class="bellepopups-location-picker__label"><?php echo esc_html__( 'Specific locations', 'bellepopups' ); ?></span>
+				<span data-bellepopups-location-count>
+					<?php
+					printf(
+						/* translators: %d: selected location count. */
+						esc_html( _n( '%d selected', '%d selected', count( $selected_ids ), 'bellepopups' ) ),
+						esc_html( (string) count( $selected_ids ) )
+					);
+					?>
+				</span>
+			</div>
+			<p class="description"><?php echo esc_html__( 'Search and select the pages, posts, or content where this rule should apply.', 'bellepopups' ); ?></p>
+
+			<div class="bellepopups-location-picker__summary">
+				<button type="button" class="button bellepopups-button-secondary bellepopups-location-picker__toggle" aria-expanded="false" aria-controls="<?php echo esc_attr( $picker_id ); ?>-panel" data-bellepopups-location-toggle <?php disabled( empty( $location_groups ) ); ?>>
+					<?php echo esc_html( count( $selected_ids ) > 0 ? __( 'Edit locations', 'bellepopups' ) : __( 'Select locations', 'bellepopups' ) ); ?>
+				</button>
+				<div class="bellepopups-location-picker__selected" data-bellepopups-location-selected aria-live="polite"></div>
+				<div class="bellepopups-location-picker__hidden" data-bellepopups-location-hidden>
+					<?php foreach ( $selected_ids as $selected_id ) : ?>
+						<input type="hidden" name="page_ids[]" value="<?php echo esc_attr( (string) $selected_id ); ?>" />
+					<?php endforeach; ?>
+				</div>
+			</div>
+
+			<?php if ( ! empty( $location_groups ) ) : ?>
+				<div class="bellepopups-location-picker__backdrop" hidden data-bellepopups-location-backdrop></div>
+				<div class="bellepopups-location-picker__dialog" id="<?php echo esc_attr( $picker_id ); ?>-panel" role="dialog" aria-modal="true" aria-labelledby="<?php echo esc_attr( $picker_id ); ?>-panel-title" hidden data-bellepopups-location-panel-root>
+					<div class="bellepopups-location-picker__panel-head">
+						<div>
+							<h3 id="<?php echo esc_attr( $picker_id ); ?>-panel-title"><?php echo esc_html__( 'Select locations', 'bellepopups' ); ?></h3>
+							<span data-bellepopups-location-temp-count></span>
+						</div>
+						<button type="button" class="bellepopups-location-picker__close" aria-label="<?php echo esc_attr__( 'Close location selector', 'bellepopups' ); ?>" data-bellepopups-location-close>&times;</button>
+					</div>
+					<div class="bellepopups-location-picker__body">
+			<div class="bellepopups-location-picker__search">
+				<label class="screen-reader-text" for="<?php echo esc_attr( $picker_id ); ?>-search"><?php echo esc_html__( 'Search location', 'bellepopups' ); ?></label>
+				<input id="<?php echo esc_attr( $picker_id ); ?>-search" type="search" value="" placeholder="<?php echo esc_attr__( 'Search location...', 'bellepopups' ); ?>" data-bellepopups-location-search autocomplete="off" />
+			</div>
+
+				<div class="bellepopups-location-picker__tabs" role="tablist" aria-label="<?php echo esc_attr__( 'Content types', 'bellepopups' ); ?>">
+					<?php foreach ( $location_groups as $post_type => $group ) : ?>
+						<?php $is_active = $post_type === $first_type; ?>
+						<button type="button" class="bellepopups-location-picker__tab <?php echo $is_active ? 'is-active' : ''; ?>" id="bellepopups-location-tab-<?php echo esc_attr( $post_type ); ?>" role="tab" aria-selected="<?php echo $is_active ? 'true' : 'false'; ?>" aria-controls="bellepopups-location-panel-<?php echo esc_attr( $post_type ); ?>" data-bellepopups-location-tab="<?php echo esc_attr( $post_type ); ?>">
+							<?php echo esc_html( $group['label'] ); ?>
+						</button>
+					<?php endforeach; ?>
+				</div>
+
+				<div class="bellepopups-location-picker__selected bellepopups-location-picker__selected--temporary" hidden></div>
+
+				<div class="bellepopups-location-picker__panels">
+					<?php foreach ( $location_groups as $post_type => $group ) : ?>
+						<?php $is_active = $post_type === $first_type; ?>
+						<div class="bellepopups-location-picker__panel <?php echo $is_active ? 'is-active' : ''; ?>" id="bellepopups-location-panel-<?php echo esc_attr( $post_type ); ?>" role="tabpanel" aria-labelledby="bellepopups-location-tab-<?php echo esc_attr( $post_type ); ?>" <?php echo $is_active ? '' : 'hidden'; ?> data-bellepopups-location-panel="<?php echo esc_attr( $post_type ); ?>">
+							<?php foreach ( $group['items'] as $item ) : ?>
+								<?php
+								$item_id    = absint( $item->ID );
+								$item_title = '' !== trim( $item->post_title ) ? $item->post_title : sprintf(
+									/* translators: %d: content id. */
+									__( 'Content #%d', 'bellepopups' ),
+									$item_id
+								);
+								$search_text = strtolower( remove_accents( $item_title . ' ' . $group['label'] ) );
+								?>
+								<label class="bellepopups-location-picker__item" data-bellepopups-location-item data-bellepopups-location-title="<?php echo esc_attr( $search_text ); ?>" data-bellepopups-location-label="<?php echo esc_attr( $item_title ); ?>" data-bellepopups-location-type="<?php echo esc_attr( $group['label'] ); ?>">
+									<input type="checkbox" value="<?php echo esc_attr( (string) $item_id ); ?>" data-bellepopups-location-checkbox <?php checked( in_array( $item_id, $selected_ids, true ), true ); ?> />
+									<span><?php echo esc_html( $item_title ); ?></span>
+									<small><?php echo esc_html( $group['label'] ); ?></small>
+								</label>
+							<?php endforeach; ?>
+							<p class="bellepopups-location-picker__empty" data-bellepopups-location-empty hidden>
+								<?php echo esc_html__( 'No results in this content type.', 'bellepopups' ); ?>
+							</p>
+						</div>
+					<?php endforeach; ?>
+				</div>
+					</div>
+					<div class="bellepopups-location-picker__footer">
+						<button type="button" class="button bellepopups-button-secondary" data-bellepopups-location-cancel><?php echo esc_html__( 'Cancel', 'bellepopups' ); ?></button>
+						<button type="button" class="button button-primary bellepopups-button-primary" data-bellepopups-location-apply><?php echo esc_html__( 'Apply selection', 'bellepopups' ); ?></button>
+					</div>
+				</div>
+			<?php endif; ?>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Get a scalar string value from form data.
+	 *
+	 * @param array<string, mixed> $data Form data.
+	 * @param string               $key Data key.
+	 * @param string               $fallback Fallback value.
+	 */
+	private function get_string_form_value( array $data, string $key, string $fallback = '' ): string {
+		$value = $data[ $key ] ?? $fallback;
+
+		return is_scalar( $value ) ? (string) $value : $fallback;
+	}
+
+	/**
+	 * Get button summary text for the final review.
+	 *
+	 * @param array<string, mixed>                 $data Form data.
+	 * @param array<string, array<string, string>> $button_radii Button radius labels.
+	 */
+	private function get_button_summary_for_form( array $data, array $button_radii ): string {
+		if ( empty( $data['button_enabled'] ) ) {
+			return __( 'No button', 'bellepopups' );
+		}
+
+		$text = trim( $this->get_string_form_value( $data, 'button_text' ) );
+		if ( '' === $text ) {
+			$text = __( 'Book appointment', 'bellepopups' );
+		}
+
+		$radius       = $this->get_string_form_value( $data, 'button_radius', VisualStyleService::DEFAULT_BUTTON_RADIUS );
+		$radius_label = $button_radii[ $radius ]['label'] ?? __( 'Button', 'bellepopups' );
+
+		return sprintf(
+			/* translators: 1: button shape, 2: button text. */
+			__( '%1$s · %2$s', 'bellepopups' ),
+			$radius_label,
+			$text
+		);
+	}
+
+	/**
+	 * Get schedule summary text for the final review.
+	 *
+	 * @param array<string, mixed> $data Form data.
+	 */
+	private function get_schedule_summary_for_form( array $data ): string {
+		$start = $this->format_date_for_display( $this->get_string_form_value( $data, 'start_date' ) );
+		$end   = $this->format_date_for_display( $this->get_string_form_value( $data, 'end_date' ) );
+
+		if ( '' === $start && '' === $end ) {
+			return __( 'From now, no end date', 'bellepopups' );
+		}
+
+		if ( '' !== $start && '' !== $end ) {
+			return sprintf(
+				/* translators: 1: start date, 2: end date. */
+				__( 'From %1$s to %2$s', 'bellepopups' ),
+				$start,
+				$end
+			);
+		}
+
+		if ( '' !== $start ) {
+			return sprintf(
+				/* translators: %s: campaign start date. */
+				__( 'From %s', 'bellepopups' ),
+				$start
+			);
+		}
+
+		return sprintf(
+			/* translators: %s: end date. */
+			__( 'Until %s', 'bellepopups' ),
+			$end
+		);
+	}
+
+	/**
+	 * Format an ISO date for the admin form using the site's date format.
+	 *
+	 * @param string $date Date in YYYY-MM-DD format.
+	 */
+	private function format_date_for_display( string $date ): string {
+		if ( '' === $date ) {
+			return '';
+		}
+
+		if ( 1 !== preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/', $date, $matches ) ) {
+			return $date;
+		}
+
+		if ( ! checkdate( (int) $matches[2], (int) $matches[3], (int) $matches[1] ) ) {
+			return '';
+		}
+
+		$timestamp = (int) gmmktime( 12, 0, 0, (int) $matches[2], (int) $matches[3], (int) $matches[1] );
+		$format    = get_option( 'date_format' );
+		$display   = wp_date( is_string( $format ) && '' !== $format ? $format : 'F j, Y', $timestamp );
+
+		return is_string( $display ) ? $display : $date;
+	}
+
+	/**
+	 * Get quick button text suggestions.
+	 *
+	 * @return string[]
+	 */
+	private function get_cta_suggestions(): array {
+		return array(
+			__( 'Book appointment', 'bellepopups' ),
+			__( 'Request information', 'bellepopups' ),
+			__( 'View services', 'bellepopups' ),
+			__( 'View treatments', 'bellepopups' ),
+			__( 'Buy gift card', 'bellepopups' ),
+			__( 'View course', 'bellepopups' ),
+			__( 'Request assessment', 'bellepopups' ),
+			__( 'Contact', 'bellepopups' ),
+		);
+	}
+	/**
+	 * Get current form data.
+	 *
+	 * @param ?Campaign $campaign Campaign.
+	 * @param string    $preset_id Preset id.
+	 * @return array<string, mixed>
+	 */
+	private function get_campaign_data( ?Campaign $campaign, string $preset_id = '' ): array {
+		if ( $campaign ) {
+			return array(
+				'title'               => $campaign->get_title(),
+				'type'                => $campaign->get_type(),
+				'status'              => $campaign->get_status(),
+				'message'             => $campaign->get_message(),
+				'top_label'           => $campaign->get_top_label(),
+				'button_text'         => $campaign->get_button_text(),
+				'button_url'          => $campaign->get_button_url(),
+				'button_target'       => $campaign->get_button_target(),
+				'button_enabled'      => $campaign->is_button_enabled(),
+				'display_scope'       => $campaign->get_display_scope(),
+				'page_ids'            => $campaign->get_page_ids(),
+				'trigger_type'        => $campaign->get_trigger_type(),
+				'device_scope'        => $campaign->get_device_scope(),
+				'delay_seconds'       => $campaign->get_delay_seconds(),
+				'scroll_percent'      => $campaign->get_scroll_percent(),
+				'frequency_type'      => $campaign->get_frequency_type(),
+				'frequency_days'      => $campaign->get_frequency_days(),
+				'bg_color'            => $campaign->get_bg_color(),
+				'text_color'          => $campaign->get_text_color(),
+				'accent_color'        => $campaign->get_accent_color(),
+				'button_text_color'   => $campaign->get_button_text_color(),
+				'close_color'         => $campaign->get_close_color(),
+				'corner_style'        => $campaign->get_corner_style(),
+				'campaign_format'     => $campaign->get_campaign_format(),
+				'button_radius'       => $campaign->get_button_radius(),
+				'start_date'          => $campaign->get_start_date(),
+				'end_date'            => $campaign->get_end_date(),
+				'image_id'            => $campaign->get_image_id(),
+				'image_layout'        => $campaign->get_image_layout(),
+				'image_position'      => $campaign->get_image_position(),
+				'image_position_x'    => $campaign->get_image_position_x(),
+				'image_position_y'    => $campaign->get_image_position_y(),
+				'image_overlay'       => $campaign->get_image_overlay(),
+				'image_overlay_color' => $campaign->get_image_overlay_color(),
+				'trust_text'          => $campaign->get_trust_text(),
+			);
+		}
+		$defaults = array(
+			'title'               => '',
+			'type'                => CampaignTypeService::DEFAULT_TYPE,
+			'status'              => CampaignStatusService::DEFAULT_STATUS,
+			'message'             => '',
+			'top_label'           => '',
+			'button_text'         => '',
+			'button_url'          => '',
+			'button_target'       => 'same',
+			'button_enabled'      => true,
+			'display_scope'       => DisplayRulesService::DEFAULT_SCOPE,
+			'page_ids'            => array(),
+			'trigger_type'        => DisplayTimingService::DEFAULT_TRIGGER,
+			'device_scope'        => DeviceRulesService::DEFAULT_SCOPE,
+			'delay_seconds'       => DisplayTimingService::DEFAULT_DELAY,
+			'scroll_percent'      => DisplayTimingService::DEFAULT_SCROLL,
+			'frequency_type'      => FrequencyService::DEFAULT_TYPE,
+			'frequency_days'      => FrequencyService::DEFAULT_DAYS,
+			'bg_color'            => VisualStyleService::DEFAULT_BG_COLOR,
+			'text_color'          => VisualStyleService::DEFAULT_TEXT_COLOR,
+			'accent_color'        => VisualStyleService::DEFAULT_ACCENT_COLOR,
+			'button_text_color'   => VisualStyleService::DEFAULT_BUTTON_TEXT_COLOR,
+			'close_color'         => VisualStyleService::DEFAULT_CLOSE_COLOR,
+			'corner_style'        => VisualStyleService::DEFAULT_CORNER_STYLE,
+			'campaign_format'     => VisualStyleService::DEFAULT_CAMPAIGN_FORMAT,
+			'button_radius'       => VisualStyleService::DEFAULT_BUTTON_RADIUS,
+			'start_date'          => ScheduleService::DEFAULT_START_DATE,
+			'end_date'            => ScheduleService::DEFAULT_END_DATE,
+			'image_id'            => CampaignImageService::DEFAULT_IMAGE_ID,
+			'image_layout'        => CampaignImageService::DEFAULT_LAYOUT,
+			'image_position'      => CampaignImageService::DEFAULT_POSITION,
+			'image_position_x'    => CampaignImageService::DEFAULT_POSITION_X,
+			'image_position_y'    => CampaignImageService::DEFAULT_POSITION_Y,
+			'image_overlay'       => CampaignImageService::DEFAULT_OVERLAY,
+			'image_overlay_color' => CampaignImageService::DEFAULT_OVERLAY_COLOR,
+			'trust_text'          => '',
+		);
+		return $this->preset_service->apply_to_defaults( $defaults, $preset_id );
+	}
+
+	/**
+	 * Render success or error messages.
+	 *
+	 * @param string[] $errors Errors.
+	 * @param bool     $has_preset Has preset.
+	 */
+	private function render_messages( array $errors, bool $has_preset = false ): void {
+		if ( '1' === filter_input( INPUT_GET, 'saved', FILTER_SANITIZE_FULL_SPECIAL_CHARS ) ) {
+			?>
+			<div class="notice notice-success bellepopups-notice">
+				<p><?php echo esc_html__( 'Campaign saved successfully.', 'bellepopups' ); ?></p>
+			</div>
+			<?php
+		}
+
+		if ( $has_preset && empty( $errors ) ) {
+			?>
+			<div class="notice notice-info bellepopups-notice">
+				<p><?php echo esc_html__( 'Template applied. Review the message, add the button link, and save the campaign when it is ready.', 'bellepopups' ); ?></p>
+			</div>
+			<?php
+		}
+
+		if ( empty( $errors ) ) {
+			return;
+		}
+		?>
+		<div class="notice notice-error bellepopups-notice">
+			<?php foreach ( $errors as $error ) : ?>
+				<p><?php echo esc_html( $error ); ?></p>
+			<?php endforeach; ?>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Render an invalid campaign state.
+	 */
+	private function render_missing_campaign(): void {
+		?>
+		<div class="wrap bellepopups-admin bellepopups-admin--form">
+			<div class="bellepopups-empty bellepopups-empty--compact">
+				<h1><?php echo esc_html__( 'Campaign not found', 'bellepopups' ); ?></h1>
+				<p><?php echo esc_html__( 'The campaign you are trying to edit does not exist or does not belong to BellePopups.', 'bellepopups' ); ?></p>
+				<a class="button bellepopups-button-secondary" href="<?php echo esc_url( admin_url( 'admin.php?page=bellepopups-campaigns' ) ); ?>">
+					<?php echo esc_html__( 'Back to campaigns', 'bellepopups' ); ?>
+				</a>
+			</div>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Store temporary form feedback for the current user.
+	 *
+	 * @param array<string, mixed> $flash Flash data.
+	 */
+	private function set_flash( array $flash ): void {
+		set_transient( $this->get_flash_key(), $flash, MINUTE_IN_SECONDS );
+	}
+
+	/**
+	 * Read and clear temporary form feedback.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function get_flash(): array {
+		$key   = $this->get_flash_key();
+		$flash = get_transient( $key );
+
+		delete_transient( $key );
+
+		return is_array( $flash ) ? $flash : array();
+	}
+
+	/**
+	 * Get a user-scoped transient key for form feedback.
+	 */
+	private function get_flash_key(): string {
+		return 'bellepopups_form_' . get_current_user_id();
+	}
+}
