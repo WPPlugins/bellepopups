@@ -16,6 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class VisualStyleService {
 	public const DEFAULT_BG_COLOR          = '#ffffff';
+	public const DEFAULT_TITLE_COLOR       = '#101010';
 	public const DEFAULT_TEXT_COLOR        = '#101010';
 	public const DEFAULT_ACCENT_COLOR      = '#d0963f';
 	public const DEFAULT_BUTTON_TEXT_COLOR = '#101010';
@@ -112,12 +113,74 @@ final class VisualStyleService {
 		}
 
 		$color = strtolower( trim( (string) $color ) );
-
-		if ( 1 === preg_match( '/^#[0-9a-f]{6}$/', $color ) ) {
-			return $color;
+		if ( 0 === strpos( $color, '#' ) ) {
+			$color = substr( $color, 1 );
 		}
 
-			return $default_value;
+		if ( 1 === preg_match( '/^[0-9a-f]{3}$/', $color ) ) {
+			$color = $color[0] . $color[0] . $color[1] . $color[1] . $color[2] . $color[2];
+		}
+
+		if ( 1 === preg_match( '/^[0-9a-f]{6}$/', $color ) ) {
+			return '#' . $color;
+		}
+
+		return $default_value;
+	}
+
+	/**
+	 * Derive a deterministic hover color from a campaign accent.
+	 *
+	 * The result stays in the same hue family by mixing the saved accent with
+	 * 16 percent black, so a custom brand color never falls back to plugin gold.
+	 *
+	 * @param mixed $color Accent color.
+	 */
+	public function derive_hover_color( $color ): string {
+		$color = $this->normalize_accent_color( $color );
+		$red   = (int) round( hexdec( substr( $color, 1, 2 ) ) * 0.84 );
+		$green = (int) round( hexdec( substr( $color, 3, 2 ) ) * 0.84 );
+		$blue  = (int) round( hexdec( substr( $color, 5, 2 ) ) * 0.84 );
+
+		return sprintf( '#%02x%02x%02x', $red, $green, $blue );
+	}
+
+	/**
+	 * Get the canonical color tokens used by every render surface.
+	 *
+	 * @param mixed $background Surface color.
+	 * @param mixed $text Body text color.
+	 * @param mixed $accent Button background color.
+	 * @param mixed $button_text Button text color.
+	 * @param mixed $close Close icon color.
+	 * @param mixed $overlay Image overlay color.
+	 * @param mixed $title Title color. Falls back to body text for existing campaigns.
+	 * @return array<string, string>
+	 */
+	public function get_color_tokens( $background, $text, $accent, $button_text, $close, $overlay = '#101010', $title = '' ): array {
+		$background  = $this->normalize_bg_color( $background );
+		$text        = $this->normalize_text_color( $text );
+		$title_value = is_scalar( $title ) ? trim( (string) $title ) : '';
+		$title       = '' === $title_value ? $text : $this->normalize_title_color( $title );
+		$accent      = $this->normalize_accent_color( $accent );
+		$button_text = $this->normalize_button_text_color( $button_text );
+		$close       = $this->normalize_close_color( $close );
+		$overlay     = $this->normalize_hex_color( $overlay, '#101010' );
+		$hover       = $this->derive_hover_color( $accent );
+
+		return array(
+			'--bellepopups-token-surface'           => $background,
+			'--bellepopups-token-title'             => $title,
+			'--bellepopups-token-body'              => $text,
+			'--bellepopups-token-close'             => $close,
+			'--bellepopups-token-overlay'           => $overlay,
+			'--bellepopups-token-button-bg'         => $accent,
+			'--bellepopups-token-button-text'       => $button_text,
+			'--bellepopups-token-button-hover-bg'   => $hover,
+			'--bellepopups-token-button-hover-text' => $button_text,
+			'--bellepopups-token-focus-ring'        => $accent,
+			'--bellepopups-token-border'            => '#dedede',
+		);
 	}
 
 	/**
@@ -136,6 +199,15 @@ final class VisualStyleService {
 	 */
 	public function normalize_text_color( $color ): string {
 		return $this->normalize_hex_color( $color, self::DEFAULT_TEXT_COLOR );
+	}
+
+	/**
+	 * Normalize title color.
+	 *
+	 * @param mixed $color Color.
+	 */
+	public function normalize_title_color( $color ): string {
+		return $this->normalize_hex_color( $color, self::DEFAULT_TITLE_COLOR );
 	}
 
 	/**

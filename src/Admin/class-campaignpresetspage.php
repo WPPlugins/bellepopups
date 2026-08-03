@@ -266,6 +266,7 @@ final class CampaignPresetsPage {
 			'hasButton'       => true,
 			'trustText'       => $this->get_string_value( $data, 'trust_text' ),
 			'bgColor'         => $this->get_string_value( $data, 'bg_color', '#ffffff' ),
+			'titleColor'      => $this->get_string_value( $data, 'title_color', $this->get_string_value( $data, 'text_color', '#101010' ) ),
 			'textColor'       => $this->get_string_value( $data, 'text_color', '#101010' ),
 			'accentColor'     => $this->get_string_value( $data, 'accent_color', '#d0963f' ),
 			'buttonTextColor' => $this->get_string_value( $data, 'button_text_color', VisualStyleService::DEFAULT_BUTTON_TEXT_COLOR ),

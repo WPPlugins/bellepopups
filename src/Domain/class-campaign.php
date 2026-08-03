@@ -31,6 +31,7 @@ final class Campaign {
 	public const META_FREQUENCY_TYPE      = '_bellepopups_frequency_type';
 	public const META_FREQUENCY_DAYS      = '_bellepopups_frequency_days';
 	public const META_BG_COLOR            = '_bellepopups_bg_color';
+	public const META_TITLE_COLOR         = '_bellepopups_title_color';
 	public const META_TEXT_COLOR          = '_bellepopups_text_color';
 	public const META_ACCENT_COLOR        = '_bellepopups_accent_color';
 	public const META_BUTTON_TEXT_COLOR   = '_bellepopups_button_text_color';
@@ -182,6 +183,13 @@ final class Campaign {
 	 * @var string
 	 */
 	private string $bg_color;
+
+	/**
+	 * Title color.
+	 *
+	 * @var string
+	 */
+	private string $title_color;
 
 	/**
 	 * Text color.
@@ -349,8 +357,9 @@ final class Campaign {
 	 * @param int    $image_overlay Image overlay opacity.
 	 * @param string $image_overlay_color Image overlay color.
 	 * @param string $trust_text Trust text.
+	 * @param string $title_color Title color, or empty to inherit the text color.
 	 */
-	public function __construct( int $id, string $title, string $type, string $status, string $message = '', string $top_label = '', string $button_text = '', string $button_url = '', string $button_target = 'same', bool $button_enabled = false, string $modified_date = '', string $display_scope = 'sitewide', array $page_ids = array(), string $trigger_type = 'on_load', int $delay_seconds = 3, int $scroll_percent = 40, string $frequency_type = 'always', int $frequency_days = 7, string $bg_color = '#ffffff', string $text_color = '#101010', string $accent_color = '#d0963f', string $button_text_color = '#101010', string $close_color = '#101010', string $corner_style = 'soft', string $campaign_format = 'auto', string $button_radius = 'soft', string $start_date = '', string $end_date = '', string $device_scope = 'all', int $image_id = 0, string $image_layout = 'none', string $image_position = 'center', int $image_position_x = 50, int $image_position_y = 50, int $image_overlay = 25, string $image_overlay_color = '#101010', string $trust_text = '' ) {
+	public function __construct( int $id, string $title, string $type, string $status, string $message = '', string $top_label = '', string $button_text = '', string $button_url = '', string $button_target = 'same', bool $button_enabled = false, string $modified_date = '', string $display_scope = 'sitewide', array $page_ids = array(), string $trigger_type = 'on_load', int $delay_seconds = 3, int $scroll_percent = 40, string $frequency_type = 'always', int $frequency_days = 7, string $bg_color = '#ffffff', string $text_color = '#101010', string $accent_color = '#d0963f', string $button_text_color = '#101010', string $close_color = '#101010', string $corner_style = 'soft', string $campaign_format = 'auto', string $button_radius = 'soft', string $start_date = '', string $end_date = '', string $device_scope = 'all', int $image_id = 0, string $image_layout = 'none', string $image_position = 'center', int $image_position_x = 50, int $image_position_y = 50, int $image_overlay = 25, string $image_overlay_color = '#101010', string $trust_text = '', string $title_color = '' ) {
 		$this->id                  = $id;
 		$this->title               = $title;
 		$this->type                = $type;
@@ -371,6 +380,7 @@ final class Campaign {
 		$this->frequency_days      = $frequency_days;
 		$this->bg_color            = $bg_color;
 		$this->text_color          = $text_color;
+		$this->title_color         = '' !== $title_color ? $title_color : $text_color;
 		$this->accent_color        = $accent_color;
 		$this->button_text_color   = $button_text_color;
 		$this->close_color         = $close_color;
@@ -530,6 +540,13 @@ final class Campaign {
 	 */
 	public function get_text_color(): string {
 		return $this->text_color;
+	}
+
+	/**
+	 * Get title color.
+	 */
+	public function get_title_color(): string {
+		return $this->title_color;
 	}
 
 	/**

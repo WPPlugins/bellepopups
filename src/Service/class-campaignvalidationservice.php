@@ -159,6 +159,7 @@ final class CampaignValidationService {
 			'frequency_type'      => $frequency_type,
 			'frequency_days'      => $frequency_days,
 			'bg_color'            => $this->visual_style_service->normalize_bg_color( $raw_data['bg_color'] ?? VisualStyleService::DEFAULT_BG_COLOR ),
+			'title_color'         => $this->visual_style_service->normalize_title_color( $raw_data['title_color'] ?? ( $raw_data['text_color'] ?? VisualStyleService::DEFAULT_TITLE_COLOR ) ),
 			'text_color'          => $this->visual_style_service->normalize_text_color( $raw_data['text_color'] ?? VisualStyleService::DEFAULT_TEXT_COLOR ),
 			'accent_color'        => $this->visual_style_service->normalize_accent_color( $raw_data['accent_color'] ?? VisualStyleService::DEFAULT_ACCENT_COLOR ),
 			'button_text_color'   => $this->visual_style_service->normalize_button_text_color( $raw_data['button_text_color'] ?? VisualStyleService::DEFAULT_BUTTON_TEXT_COLOR ),

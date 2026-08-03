@@ -8,9 +8,10 @@
 namespace BellePopups\Admin;
 
 use BellePopups\Domain\Campaign;
+use BellePopups\Frontend\CampaignRenderer;
+use BellePopups\Rendering\CampaignRenderContext;
 use BellePopups\Repository\CampaignRepository;
 use BellePopups\Service\CampaignActionService;
-use BellePopups\Service\CampaignPresetService;
 use BellePopups\Service\CampaignStatusService;
 use BellePopups\Service\CampaignTypeService;
 use BellePopups\Service\DeviceRulesService;
@@ -30,7 +31,6 @@ final class CampaignsPage {
 	 *
 	 * @var CampaignRepository
 	 * @param CampaignRepository $repository Repository.
-	 * @param CampaignPresetService $preset_service Preset service.
 	 * @param CampaignTypeService $type_service Type service.
 	 * @param CampaignStatusService $status_service Status service.
 	 * @param DeviceRulesService $device_rules_service Device rules service.
@@ -39,13 +39,6 @@ final class CampaignsPage {
 	 * @param CampaignPresetsPage $presets_page Presets page.
 	 */
 	private CampaignRepository $repository;
-
-	/**
-	 * Campaign preset definitions.
-	 *
-	 * @var CampaignPresetService
-	 */
-	private CampaignPresetService $preset_service;
 
 	/**
 	 * Campaign type definitions.
@@ -90,26 +83,33 @@ final class CampaignsPage {
 	private CampaignPresetsPage $presets_page;
 
 	/**
+	 * Shared campaign renderer.
+	 *
+	 * @var CampaignRenderer
+	 */
+	private CampaignRenderer $campaign_renderer;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param CampaignRepository    $repository Campaign repository.
-	 * @param CampaignPresetService $preset_service Campaign preset service.
 	 * @param CampaignTypeService   $type_service Campaign type service.
 	 * @param CampaignStatusService $status_service Campaign status service.
 	 * @param DeviceRulesService    $device_rules_service Device rules service.
 	 * @param ScheduleService       $schedule_service Schedule service.
 	 * @param CampaignFormPage      $form_page Campaign form page.
 	 * @param CampaignPresetsPage   $presets_page Campaign presets page.
+	 * @param CampaignRenderer      $campaign_renderer Shared campaign renderer.
 	 */
-	public function __construct( CampaignRepository $repository, CampaignPresetService $preset_service, CampaignTypeService $type_service, CampaignStatusService $status_service, DeviceRulesService $device_rules_service, ScheduleService $schedule_service, CampaignFormPage $form_page, CampaignPresetsPage $presets_page ) {
+	public function __construct( CampaignRepository $repository, CampaignTypeService $type_service, CampaignStatusService $status_service, DeviceRulesService $device_rules_service, ScheduleService $schedule_service, CampaignFormPage $form_page, CampaignPresetsPage $presets_page, CampaignRenderer $campaign_renderer ) {
 		$this->repository           = $repository;
-		$this->preset_service       = $preset_service;
 		$this->type_service         = $type_service;
 		$this->status_service       = $status_service;
 		$this->device_rules_service = $device_rules_service;
 		$this->schedule_service     = $schedule_service;
 		$this->form_page            = $form_page;
 		$this->presets_page         = $presets_page;
+		$this->campaign_renderer    = $campaign_renderer;
 	}
 
 	/**
@@ -360,88 +360,18 @@ final class CampaignsPage {
 	 * @param string   $type_label Type label.
 	 */
 	private function render_type_preview( Campaign $campaign, string $type_label ): void {
-		$type          = sanitize_key( $campaign->get_type() );
-		$type_class    = sanitize_html_class( str_replace( '_', '-', $type ) );
-		$format        = sanitize_key( $campaign->get_campaign_format() );
-		$image_layout  = $this->get_supported_card_image_layout( $campaign );
-		$image_url     = 'none' !== $image_layout ? $this->get_campaign_preview_image_url( $campaign, 'medium' ) : '';
-		$image_layout  = '' !== $image_url ? $image_layout : 'none';
-		$has_image     = '' !== $image_url;
-		$thumbnail_url = BELLEPOPUPS_URL . 'assets/images/campaign-presets/' . $this->preset_service->get_type_thumbnail_filename( $type );
-		$position_x    = $this->get_card_image_position_class( $campaign->get_image_position_x(), 'x' );
-		$position_y    = $this->get_card_image_position_class( $campaign->get_image_position_y(), 'y' );
-		$photo_alt     = $has_image && $campaign->get_image_id() > 0 ? get_post_meta( $campaign->get_image_id(), '_wp_attachment_image_alt', true ) : '';
-		$photo_alt     = is_string( $photo_alt ) ? $photo_alt : '';
-		$classes       = array(
-			'bellepopups-campaign-type-preview',
-			'bellepopups-campaign-type-preview--' . $type_class,
-			'bellepopups-campaign-type-preview--format-' . sanitize_html_class( $format ),
-			'bellepopups-campaign-type-preview--image-' . sanitize_html_class( $image_layout ),
-			'bellepopups-campaign-type-preview--photo-x-' . $position_x,
-			'bellepopups-campaign-type-preview--photo-y-' . $position_y,
-		);
-
-		if ( $has_image ) {
-			$classes[] = 'bellepopups-campaign-type-preview--has-image';
-		}
+		$context = CampaignRenderContext::thumbnail( 0.18 );
+		$markup  = $this->campaign_renderer->render_surface( $campaign, $context );
 		?>
-		<div class="<?php echo esc_attr( implode( ' ', $classes ) ); ?>" aria-label="<?php echo esc_attr( $type_label ); ?>" data-bellepopups-card-thumbnail>
+		<div class="bellepopups-campaign-type-preview bellepopups-campaign-type-preview--canonical" aria-label="<?php echo esc_attr( $type_label ); ?>" data-bellepopups-card-thumbnail>
 			<div class="bellepopups-campaign-type-preview__frame" aria-hidden="true">
-				<img class="bellepopups-campaign-type-preview__base" src="<?php echo esc_url( $thumbnail_url ); ?>" alt="" loading="lazy" decoding="async" data-bellepopups-card-thumbnail-base />
-				<?php if ( $has_image ) : ?>
-					<span class="bellepopups-campaign-type-preview__photo" data-bellepopups-card-thumbnail-photo>
-						<img src="<?php echo esc_url( $image_url ); ?>" alt="<?php echo esc_attr( $photo_alt ); ?>" loading="lazy" decoding="async" />
-					</span>
-				<?php endif; ?>
+				<div class="bellepopups-campaign-type-preview__viewport" style="--bellepopups-thumbnail-scale: <?php echo esc_attr( (string) $context->get_thumbnail_scale() ); ?>;">
+					<?php echo $markup; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Shared renderer escapes every dynamic value. ?>
+				</div>
 			</div>
 			<strong><?php echo esc_html( $type_label ); ?></strong>
 		</div>
 		<?php
-	}
-
-	/**
-	 * Get a supported image layout for campaign-list thumbnails.
-	 *
-	 * @param Campaign $campaign Campaign.
-	 */
-	private function get_supported_card_image_layout( Campaign $campaign ): string {
-		$layout = sanitize_key( $campaign->get_image_layout() );
-		$type   = sanitize_key( $campaign->get_type() );
-
-		if ( 'none' === $layout ) {
-			return 'none';
-		}
-
-		$layouts_by_type = array(
-			'modal'           => array( 'background', 'top', 'side' ),
-			'floating_banner' => array( 'background', 'top', 'side' ),
-			'slide_in'        => array( 'background', 'top', 'side' ),
-			'top_bar'         => array( 'background' ),
-			'bottom_bar'      => array( 'background' ),
-			'compact_notice'  => array( 'background' ),
-		);
-
-		$allowed_layouts = $layouts_by_type[ $type ] ?? array( 'background' );
-
-		return in_array( $layout, $allowed_layouts, true ) ? $layout : 'none';
-	}
-
-	/**
-	 * Convert a saved image position into a stable CSS bucket class.
-	 *
-	 * @param int    $position Position percentage.
-	 * @param string $axis     Axis.
-	 */
-	private function get_card_image_position_class( int $position, string $axis ): string {
-		if ( $position <= 33 ) {
-			return 'x' === $axis ? 'left' : 'top';
-		}
-
-		if ( $position >= 67 ) {
-			return 'x' === $axis ? 'right' : 'bottom';
-		}
-
-		return 'center';
 	}
 
 	/**
@@ -492,6 +422,7 @@ final class CampaignsPage {
 			'hasButton'       => $campaign->is_button_enabled() && ( '' !== trim( $campaign->get_button_text() ) || '' !== trim( $campaign->get_button_url() ) ),
 			'trustText'       => $campaign->get_trust_text(),
 			'bgColor'         => $campaign->get_bg_color(),
+			'titleColor'      => $campaign->get_title_color(),
 			'textColor'       => $campaign->get_text_color(),
 			'accentColor'     => $campaign->get_accent_color(),
 			'buttonTextColor' => $campaign->get_button_text_color(),

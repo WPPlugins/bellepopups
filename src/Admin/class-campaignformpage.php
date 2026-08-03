@@ -8,6 +8,8 @@
 namespace BellePopups\Admin;
 
 use BellePopups\Domain\Campaign;
+use BellePopups\Frontend\CampaignRenderer;
+use BellePopups\Rendering\CampaignRenderContext;
 use BellePopups\Repository\CampaignRepository;
 use BellePopups\Service\CampaignImageService;
 use BellePopups\Service\CampaignPresetService;
@@ -120,6 +122,20 @@ final class CampaignFormPage {
 	private CampaignImageService $campaign_image_service;
 
 	/**
+	 * Shared campaign renderer.
+	 *
+	 * @var CampaignRenderer
+	 */
+	private CampaignRenderer $campaign_renderer;
+
+	/**
+	 * Reusable canonical color control.
+	 *
+	 * @var ColorControl
+	 */
+	private ColorControl $color_control;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param CampaignRepository    $repository Campaign repository.
@@ -133,8 +149,9 @@ final class CampaignFormPage {
 	 * @param FrequencyService      $frequency_service Frequency service.
 	 * @param VisualStyleService    $visual_style_service Visual style service.
 	 * @param CampaignImageService  $campaign_image_service Campaign image service.
+	 * @param CampaignRenderer      $campaign_renderer Shared campaign renderer.
 	 */
-	public function __construct( CampaignRepository $repository, CampaignSaveService $save_service, CampaignPresetService $preset_service, CampaignTypeService $type_service, CampaignStatusService $status_service, DisplayRulesService $display_rules_service, DisplayTimingService $display_timing_service, DeviceRulesService $device_rules_service, FrequencyService $frequency_service, VisualStyleService $visual_style_service, CampaignImageService $campaign_image_service ) {
+	public function __construct( CampaignRepository $repository, CampaignSaveService $save_service, CampaignPresetService $preset_service, CampaignTypeService $type_service, CampaignStatusService $status_service, DisplayRulesService $display_rules_service, DisplayTimingService $display_timing_service, DeviceRulesService $device_rules_service, FrequencyService $frequency_service, VisualStyleService $visual_style_service, CampaignImageService $campaign_image_service, CampaignRenderer $campaign_renderer ) {
 		$this->repository             = $repository;
 		$this->save_service           = $save_service;
 		$this->preset_service         = $preset_service;
@@ -146,6 +163,8 @@ final class CampaignFormPage {
 		$this->frequency_service      = $frequency_service;
 		$this->visual_style_service   = $visual_style_service;
 		$this->campaign_image_service = $campaign_image_service;
+		$this->campaign_renderer      = $campaign_renderer;
+		$this->color_control          = new ColorControl();
 	}
 
 	/**
@@ -227,6 +246,7 @@ final class CampaignFormPage {
 		$frequency_types          = $this->frequency_service->get_types();
 		$frequency_type           = $this->frequency_service->normalize_type( $data['frequency_type'] );
 		$image_layouts            = $this->campaign_image_service->get_layouts();
+		$image_layout_matrix      = $this->campaign_image_service->get_layout_compatibility_matrix();
 		$campaign_formats         = $this->visual_style_service->get_campaign_formats();
 		$button_radii             = $this->visual_style_service->get_button_radii();
 		$preview_type             = $this->type_service->normalize( $data['type'] );
@@ -237,11 +257,12 @@ final class CampaignFormPage {
 		$preview_button_radius    = $this->visual_style_service->normalize_button_radius( $data['button_radius'] );
 		$preview_image            = $this->campaign_image_service->get_image_data( (int) $data['image_id'] );
 		$preview_image_layout     = $this->campaign_image_service->normalize_layout_for_type( $data['image_layout'], $preview_type );
+		$preview_supports_side    = in_array( 'side', $image_layout_matrix[ $preview_type ]['allowed'] ?? array(), true );
 		$preview_image_position_x = $this->campaign_image_service->normalize_position_x( $data['image_position_x'] );
 		$preview_image_position_y = $this->campaign_image_service->normalize_position_y( $data['image_position_y'] );
 		$preview_image_overlay    = $this->campaign_image_service->normalize_overlay( $data['image_overlay'] );
 		$preview_style            = sprintf(
-			'--bellepopups-preview-bg: %1$s; --bellepopups-preview-text: %2$s; --bellepopups-preview-accent: %3$s; --bellepopups-preview-button-text: %4$s; --bellepopups-preview-close-color: %5$s; --bellepopups-preview-image: url(%6$s); --bellepopups-preview-overlay-color: %7$s; --bellepopups-preview-overlay-opacity: %8$s; --bellepopups-preview-image-position-x: %9$s%%; --bellepopups-preview-image-position-y: %10$s%%; --bellepopups-preview-border-radius: %11$s;',
+			'--bellepopups-preview-bg: %1$s; --bellepopups-preview-text: %2$s; --bellepopups-preview-accent: %3$s; --bellepopups-preview-accent-hover: %12$s; --bellepopups-preview-button-text: %4$s; --bellepopups-preview-close-color: %5$s; --bellepopups-preview-image: url(%6$s); --bellepopups-preview-overlay-color: %7$s; --bellepopups-preview-overlay-opacity: %8$s; --bellepopups-preview-image-position-x: %9$s%%; --bellepopups-preview-image-position-y: %10$s%%; --bellepopups-preview-border-radius: %11$s;',
 			esc_attr( $this->visual_style_service->normalize_bg_color( $data['bg_color'] ) ),
 			esc_attr( $this->visual_style_service->normalize_text_color( $data['text_color'] ) ),
 			esc_attr( $this->visual_style_service->normalize_accent_color( $data['accent_color'] ) ),
@@ -252,8 +273,12 @@ final class CampaignFormPage {
 			esc_attr( (string) ( $preview_image_overlay / 100 ) ),
 			esc_attr( (string) $preview_image_position_x ),
 			esc_attr( (string) $preview_image_position_y ),
-			esc_attr( $preview_corner_radius )
+			esc_attr( $preview_corner_radius ),
+			esc_attr( $this->visual_style_service->derive_hover_color( $data['accent_color'] ) )
 		);
+		$preview_campaign         = $this->create_preview_campaign( $campaign_id, $data );
+		$preview_markup           = $this->campaign_renderer->render_surface( $preview_campaign, CampaignRenderContext::editor( 320 ) );
+		$preview_markup_encoded   = base64_encode( $preview_markup ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- Safe transport through an escaped data attribute.
 		?>
 		<div class="wrap bellepopups-admin bellepopups-admin--form">
 			<h1 class="screen-reader-text">
@@ -490,14 +515,14 @@ final class CampaignFormPage {
 									</div>
 								</div>
 							</div>
-							<fieldset class="bellepopups-choice-field bellepopups-choice-field--image-layout" data-bellepopups-choice-field>
+							<fieldset class="bellepopups-choice-field bellepopups-choice-field--image-layout" aria-describedby="bellepopups-image-layout-message bellepopups-responsive-image-help" data-bellepopups-choice-field>
 								<legend><?php echo esc_html__( 'Image placement', 'bellepopups' ); ?></legend>
 								<div class="bellepopups-radio-card-grid bellepopups-radio-card-grid--image-layout">
 									<?php
 									foreach ( $image_layouts as $layout => $layout_data ) :
 										?>
 										<label class="bellepopups-radio-card bellepopups-radio-card--image-layout">
-											<input id="bellepopups-image-layout-<?php echo esc_attr( $layout ); ?>" type="radio" name="image_layout" value="<?php echo esc_attr( $layout ); ?>" <?php checked( $data['image_layout'], $layout ); ?> aria-describedby="bellepopups-image-layout-message" data-bellepopups-image-layout data-bellepopups-option-label="<?php echo esc_attr( $layout_data['label'] ); ?>" />
+											<input id="bellepopups-image-layout-<?php echo esc_attr( $layout ); ?>" type="radio" name="image_layout" value="<?php echo esc_attr( $layout ); ?>" <?php checked( $data['image_layout'], $layout ); ?> aria-describedby="bellepopups-image-layout-message bellepopups-responsive-image-help" data-bellepopups-image-layout data-bellepopups-option-label="<?php echo esc_attr( $layout_data['label'] ); ?>" />
 											<span class="bellepopups-option-preview bellepopups-option-preview--image bellepopups-option-preview--image-<?php echo esc_attr( $layout ); ?>" aria-hidden="true"><span></span></span>
 											<span class="bellepopups-radio-card__body">
 												<span class="bellepopups-radio-card__title"><?php echo esc_html( $layout_data['label'] ); ?></span>
@@ -506,6 +531,9 @@ final class CampaignFormPage {
 									<?php endforeach; ?>
 								</div>
 								<p id="bellepopups-image-layout-message" class="description bellepopups-image-layout-message" aria-live="polite" data-bellepopups-image-layout-message></p>
+								<p id="bellepopups-responsive-image-help" class="description" data-bellepopups-responsive-image-help <?php if ( ! $preview_supports_side ) : ?>
+									hidden
+								<?php endif; ?>><?php echo esc_html__( 'On narrow screens, side images automatically move above the content to keep the text readable. The selected side position is preserved on tablets and desktops.', 'bellepopups' ); ?></p>
 							</fieldset>
 
 							<div class="bellepopups-form-grid bellepopups-form-grid--image-controls">
@@ -545,12 +573,23 @@ final class CampaignFormPage {
 									<p id="bellepopups-image-overlay-availability" class="description bellepopups-image-dependent-message" data-bellepopups-image-dependent-message hidden><?php echo esc_html__( 'Available only with a background image.', 'bellepopups' ); ?></p>
 								</div>
 
-								<div class="bellepopups-field bellepopups-field--color bellepopups-field--image-overlay-color" data-bellepopups-image-dependent-control>
-									<label for="bellepopups-image-overlay-color"><?php echo esc_html__( 'Overlay color', 'bellepopups' ); ?></label>
-									<input id="bellepopups-image-overlay-color" type="color" name="image_overlay_color" value="<?php echo esc_attr( $data['image_overlay_color'] ); ?>" aria-describedby="bellepopups-image-overlay-color-availability" data-bellepopups-image-overlay-color data-bellepopups-image-dependent-input />
+								<?php
+								$this->color_control->render(
+									'bellepopups-image-overlay-color',
+									'image_overlay_color',
+									__( 'Overlay color', 'bellepopups' ),
+									(string) $data['image_overlay_color'],
+									array(
+										'data-bellepopups-image-overlay-color'  => '',
+										'data-bellepopups-image-dependent-input' => '',
+									),
+									'bellepopups-field--image-overlay-color',
+									array(),
+									'bellepopups-image-overlay-color-availability'
+								);
+								?>
 									<p id="bellepopups-image-overlay-color-availability" class="description bellepopups-image-dependent-message" data-bellepopups-image-dependent-message hidden><?php echo esc_html__( 'Available only with a background image.', 'bellepopups' ); ?></p>
 								</div>
-							</div>
 
 							<?php $this->render_step_navigation( true, true ); ?>
 							</div>
@@ -569,30 +608,34 @@ final class CampaignFormPage {
 
 							<div class="bellepopups-editor-step__body">
 							<div class="bellepopups-form-grid bellepopups-form-grid--colors">
-								<div class="bellepopups-field bellepopups-field--color">
-									<label for="bellepopups-bg-color"><?php echo esc_html__( 'Background color', 'bellepopups' ); ?></label>
-									<input id="bellepopups-bg-color" type="color" name="bg_color" value="<?php echo esc_attr( $data['bg_color'] ); ?>" data-bellepopups-preview-bg />
-								</div>
-
-								<div class="bellepopups-field bellepopups-field--color">
-									<label for="bellepopups-text-color"><?php echo esc_html__( 'Text color', 'bellepopups' ); ?></label>
-									<input id="bellepopups-text-color" type="color" name="text_color" value="<?php echo esc_attr( $data['text_color'] ); ?>" data-bellepopups-preview-text />
-								</div>
-
-								<div class="bellepopups-field bellepopups-field--color">
-									<label for="bellepopups-accent-color"><?php echo esc_html__( 'Button color', 'bellepopups' ); ?></label>
-									<input id="bellepopups-accent-color" type="color" name="accent_color" value="<?php echo esc_attr( $data['accent_color'] ); ?>" data-bellepopups-preview-accent />
-								</div>
-
-								<div class="bellepopups-field bellepopups-field--color" data-bellepopups-button-control>
-									<label for="bellepopups-button-text-color"><?php echo esc_html__( 'Button text color', 'bellepopups' ); ?></label>
-									<input id="bellepopups-button-text-color" type="color" name="button_text_color" value="<?php echo esc_attr( $data['button_text_color'] ); ?>" data-bellepopups-preview-button-text data-bellepopups-button-field />
-								</div>
-
-								<div class="bellepopups-field bellepopups-field--color">
-									<label for="bellepopups-close-color"><?php echo esc_html__( 'Close X color', 'bellepopups' ); ?></label>
-									<input id="bellepopups-close-color" type="color" name="close_color" value="<?php echo esc_attr( $data['close_color'] ); ?>" data-bellepopups-preview-close />
-								</div>
+								<?php $this->color_control->render( 'bellepopups-bg-color', 'bg_color', __( 'Background color', 'bellepopups' ), (string) $data['bg_color'], array( 'data-bellepopups-preview-bg' => '' ) ); ?>
+								<?php $this->color_control->render( 'bellepopups-title-color', 'title_color', __( 'Title color', 'bellepopups' ), (string) $data['title_color'], array( 'data-bellepopups-preview-title' => '' ) ); ?>
+								<?php $this->color_control->render( 'bellepopups-text-color', 'text_color', __( 'Text color', 'bellepopups' ), (string) $data['text_color'], array( 'data-bellepopups-preview-text' => '' ) ); ?>
+								<?php $this->color_control->render( 'bellepopups-accent-color', 'accent_color', __( 'Button color', 'bellepopups' ), (string) $data['accent_color'], array( 'data-bellepopups-preview-accent' => '' ) ); ?>
+								<?php
+								$this->color_control->render(
+									'bellepopups-button-text-color',
+									'button_text_color',
+									__( 'Button text color', 'bellepopups' ),
+									(string) $data['button_text_color'],
+									array(
+										'data-bellepopups-preview-button-text' => '',
+										'data-bellepopups-button-field'        => '',
+									),
+									'',
+									array( 'data-bellepopups-button-control' => '' )
+								);
+								?>
+								<?php $this->color_control->render( 'bellepopups-close-color', 'close_color', __( 'Close X color', 'bellepopups' ), (string) $data['close_color'], array( 'data-bellepopups-preview-close' => '' ) ); ?>
+							</div>
+							<div class="bellepopups-contrast-panel" data-bellepopups-contrast-panel aria-live="polite">
+								<strong><?php echo esc_html__( 'Contrast check', 'bellepopups' ); ?></strong>
+								<ul>
+									<li data-bellepopups-contrast-pair="title" data-foreground="title_color" data-background="bg_color" data-threshold="4.5"></li>
+									<li data-bellepopups-contrast-pair="text" data-foreground="text_color" data-background="bg_color" data-threshold="4.5"></li>
+									<li data-bellepopups-contrast-pair="button" data-foreground="button_text_color" data-background="accent_color" data-threshold="4.5"></li>
+									<li data-bellepopups-contrast-pair="close" data-foreground="close_color" data-background="bg_color" data-threshold="3"></li>
+								</ul>
 							</div>
 							<div class="bellepopups-field bellepopups-field--corner-style">
 								<label for="bellepopups-corner-style"><?php echo esc_html__( 'Corner shape', 'bellepopups' ); ?></label>
@@ -822,6 +865,14 @@ final class CampaignFormPage {
 										</svg>
 									</button>
 								</div>
+								<div class="bellepopups-live-preview__viewport-width" data-bellepopups-preview-width-control hidden>
+									<label for="bellepopups-preview-width"><?php echo esc_html__( 'Mobile width', 'bellepopups' ); ?></label>
+									<select id="bellepopups-preview-width" data-bellepopups-preview-width aria-label="<?php echo esc_attr__( 'Mobile preview width', 'bellepopups' ); ?>">
+										<?php foreach ( array( 320, 360, 375, 390, 414 ) as $preview_width ) : ?>
+											<option value="<?php echo esc_attr( (string) $preview_width ); ?>"><?php echo esc_html( sprintf( '%d px', $preview_width ) ); ?></option>
+										<?php endforeach; ?>
+									</select>
+								</div>
 							</div>
 							<p><?php echo esc_html__( 'Check how your campaign will look while you prepare it.', 'bellepopups' ); ?></p>
 							<div class="bellepopups-live-preview__stage">
@@ -836,6 +887,7 @@ final class CampaignFormPage {
 											class="bellepopups-canonical-preview-frame"
 											data-bellepopups-preview-frame
 											data-bellepopups-frontend-css="<?php echo esc_url( BELLEPOPUPS_URL . 'assets/css/frontend.css' ); ?>"
+											data-bellepopups-canonical-markup="<?php echo esc_attr( $preview_markup_encoded ); ?>"
 											data-bellepopups-close-label="<?php echo esc_attr__( 'Close campaign', 'bellepopups' ); ?>"
 											title="<?php echo esc_attr__( 'Live campaign preview', 'bellepopups' ); ?>"
 											tabindex="-1"
@@ -1068,6 +1120,18 @@ final class CampaignFormPage {
 	}
 
 	/**
+	 * Get a non-negative integer value from form data.
+	 *
+	 * @param array<string, mixed> $data Form data.
+	 * @param string               $key Data key.
+	 */
+	private function get_integer_form_value( array $data, string $key ): int {
+		$value = $data[ $key ] ?? 0;
+
+		return is_scalar( $value ) ? absint( $value ) : 0;
+	}
+
+	/**
 	 * Get button summary text for the final review.
 	 *
 	 * @param array<string, mixed>                 $data Form data.
@@ -1201,6 +1265,7 @@ final class CampaignFormPage {
 				'frequency_type'      => $campaign->get_frequency_type(),
 				'frequency_days'      => $campaign->get_frequency_days(),
 				'bg_color'            => $campaign->get_bg_color(),
+				'title_color'         => $campaign->get_title_color(),
 				'text_color'          => $campaign->get_text_color(),
 				'accent_color'        => $campaign->get_accent_color(),
 				'button_text_color'   => $campaign->get_button_text_color(),
@@ -1239,6 +1304,7 @@ final class CampaignFormPage {
 			'frequency_type'      => FrequencyService::DEFAULT_TYPE,
 			'frequency_days'      => FrequencyService::DEFAULT_DAYS,
 			'bg_color'            => VisualStyleService::DEFAULT_BG_COLOR,
+			'title_color'         => VisualStyleService::DEFAULT_TITLE_COLOR,
 			'text_color'          => VisualStyleService::DEFAULT_TEXT_COLOR,
 			'accent_color'        => VisualStyleService::DEFAULT_ACCENT_COLOR,
 			'button_text_color'   => VisualStyleService::DEFAULT_BUTTON_TEXT_COLOR,
@@ -1258,6 +1324,55 @@ final class CampaignFormPage {
 			'trust_text'          => '',
 		);
 		return $this->preset_service->apply_to_defaults( $defaults, $preset_id );
+	}
+
+	/**
+	 * Build the editor's initial campaign model without persisting it.
+	 *
+	 * @param int                  $campaign_id Campaign id.
+	 * @param array<string, mixed> $data Current form data.
+	 */
+	private function create_preview_campaign( int $campaign_id, array $data ): Campaign {
+		return new Campaign(
+			$campaign_id,
+			$this->get_string_form_value( $data, 'title' ),
+			$this->type_service->normalize( $data['type'] ?? '' ),
+			$this->status_service->normalize( $data['status'] ?? '' ),
+			$this->get_string_form_value( $data, 'message' ),
+			$this->get_string_form_value( $data, 'top_label' ),
+			$this->get_string_form_value( $data, 'button_text' ),
+			$this->get_string_form_value( $data, 'button_url' ),
+			$this->get_string_form_value( $data, 'button_target', 'same' ),
+			! empty( $data['button_enabled'] ),
+			'',
+			$this->display_rules_service->normalize_scope( $data['display_scope'] ?? '' ),
+			$this->display_rules_service->sanitize_page_ids( $data['page_ids'] ?? array() ),
+			$this->display_timing_service->normalize_trigger( $data['trigger_type'] ?? '' ),
+			$this->get_integer_form_value( $data, 'delay_seconds' ),
+			$this->get_integer_form_value( $data, 'scroll_percent' ),
+			$this->frequency_service->normalize_type( $data['frequency_type'] ?? '' ),
+			$this->get_integer_form_value( $data, 'frequency_days' ),
+			$this->visual_style_service->normalize_bg_color( $data['bg_color'] ?? '' ),
+			$this->visual_style_service->normalize_text_color( $data['text_color'] ?? '' ),
+			$this->visual_style_service->normalize_accent_color( $data['accent_color'] ?? '' ),
+			$this->visual_style_service->normalize_button_text_color( $data['button_text_color'] ?? '' ),
+			$this->visual_style_service->normalize_close_color( $data['close_color'] ?? '' ),
+			$this->visual_style_service->normalize_corner_style( $data['corner_style'] ?? '' ),
+			$this->visual_style_service->normalize_campaign_format( $data['campaign_format'] ?? '' ),
+			$this->visual_style_service->normalize_button_radius( $data['button_radius'] ?? '' ),
+			$this->get_string_form_value( $data, 'start_date' ),
+			$this->get_string_form_value( $data, 'end_date' ),
+			$this->device_rules_service->normalize_scope( $data['device_scope'] ?? '' ),
+			$this->get_integer_form_value( $data, 'image_id' ),
+			$this->campaign_image_service->normalize_layout_for_type( $data['image_layout'] ?? '', $data['type'] ?? '' ),
+			$this->campaign_image_service->normalize_position( $data['image_position'] ?? '' ),
+			$this->campaign_image_service->normalize_position_x( $data['image_position_x'] ?? 50 ),
+			$this->campaign_image_service->normalize_position_y( $data['image_position_y'] ?? 50 ),
+			$this->campaign_image_service->normalize_overlay( $data['image_overlay'] ?? 0 ),
+			$this->campaign_image_service->normalize_overlay_color( $data['image_overlay_color'] ?? '' ),
+			$this->get_string_form_value( $data, 'trust_text' ),
+			$this->visual_style_service->normalize_title_color( $data['title_color'] ?? ( $data['text_color'] ?? '' ) )
+		);
 	}
 
 	/**

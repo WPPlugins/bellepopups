@@ -1,10 +1,10 @@
-=== BellePopups – Popup Builder ===
+=== BellePopups ===
 Contributors: bellewebstudio
 Tags: popup, popup builder, announcement bar, modal, banner
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 0.1.0
+Stable tag: 0.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -22,7 +22,7 @@ Choose where and when each campaign appears with page targeting, device controls
 
 BellePopups is designed for beauty, aesthetics, wellness and service businesses that need clear visual messages without complex setup.
 
-Version 0.1.0 includes:
+Version 0.1.1 includes:
 
 * Centered popups.
 * Top and bottom bars.
@@ -106,6 +106,14 @@ In this version, BellePopups does not automatically delete notices created by th
 6. A published BellePopups campaign displayed on a desktop website.
 
 == Changelog ==
+
+= 0.1.1 =
+
+* Unified campaign rendering across the editor, functional preview, frontend, and campaign thumbnails.
+* Improved responsive behavior based on the popup's real available width, including safe side-image stacking without image cropping.
+* Added viewport height limits, internal scrolling, and automatic recalculation after resize, orientation, and image-loading changes.
+* Replaced isolated color pickers with synchronized visible HEX fields, color pickers, quick presets, and live contrast guidance.
+* Derived button hover, focus, and active states from the saved campaign colors instead of fixed palette values.
 
 = 0.1.0 =
 

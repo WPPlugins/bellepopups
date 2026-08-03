@@ -13,6 +13,12 @@
 		scrollArmed: false
 	};
 	var scrollTicking = false;
+	var layoutLifecycle = {
+		campaign: null,
+		image: null,
+		observer: null,
+		scheduled: false
+	};
 	var requestFrame = window.requestAnimationFrame || function (callback) {
 		return window.setTimeout(callback, 16);
 	};
@@ -135,6 +141,80 @@
 		campaign.remove();
 	}
 
+	function getViewportHeight() {
+		if (window.visualViewport && window.visualViewport.height) {
+			return window.visualViewport.height;
+		}
+
+		return window.innerHeight || document.documentElement.clientHeight || 0;
+	}
+
+	function measureCampaignLayout() {
+		var campaign = layoutLifecycle.campaign;
+		var width;
+		var availableHeight;
+
+		layoutLifecycle.scheduled = false;
+
+		if (!campaign || !campaign.isConnected || campaign.hidden) {
+			return;
+		}
+
+		width = Math.round(campaign.getBoundingClientRect().width);
+		availableHeight = Math.max(96, Math.floor(getViewportHeight() - 24));
+
+		campaign.dataset.bellepopupsContainerWidth = String(width);
+		campaign.dataset.bellepopupsLayout = width <= 360 ? 'compact' : (width <= 520 ? 'narrow' : (width <= 680 ? 'medium' : 'wide'));
+		campaign.style.setProperty('--bellepopups-available-height', availableHeight + 'px');
+	}
+
+	function scheduleCampaignMeasurement() {
+		if (layoutLifecycle.scheduled) {
+			return;
+		}
+
+		layoutLifecycle.scheduled = true;
+		requestFrame(measureCampaignLayout);
+	}
+
+	function cleanupCampaignLayout() {
+		if (layoutLifecycle.observer) {
+			layoutLifecycle.observer.disconnect();
+		}
+
+		if (layoutLifecycle.image) {
+			layoutLifecycle.image.removeEventListener('load', scheduleCampaignMeasurement);
+		}
+
+		window.removeEventListener('resize', scheduleCampaignMeasurement);
+		window.removeEventListener('orientationchange', scheduleCampaignMeasurement);
+		layoutLifecycle.campaign = null;
+		layoutLifecycle.image = null;
+		layoutLifecycle.observer = null;
+	}
+
+	function initializeCampaignLayout(campaign) {
+		var image;
+
+		cleanupCampaignLayout();
+		layoutLifecycle.campaign = campaign;
+		image = campaign.querySelector('.bellepopups-campaign__image img');
+		layoutLifecycle.image = image;
+
+		if (typeof window.ResizeObserver === 'function') {
+			layoutLifecycle.observer = new window.ResizeObserver(scheduleCampaignMeasurement);
+			layoutLifecycle.observer.observe(campaign);
+		}
+
+		if (image && !image.complete) {
+			image.addEventListener('load', scheduleCampaignMeasurement);
+		}
+
+		window.addEventListener('resize', scheduleCampaignMeasurement);
+		window.addEventListener('orientationchange', scheduleCampaignMeasurement);
+		scheduleCampaignMeasurement();
+	}
+
 	function compareCampaigns(first, second) {
 		return getCampaignId(first) - getCampaignId(second);
 	}
@@ -197,6 +277,7 @@
 
 		arbitration.resolved = true;
 		cleanupTrigger();
+		cleanupCampaignLayout();
 
 		if (rememberFrequency && arbitration.winner) {
 			rememberClose(arbitration.winner);
@@ -254,6 +335,8 @@
 			overlay.classList.remove('bellepopups-campaign__overlay--pending');
 			overlay.classList.add('bellepopups-campaign__overlay--visible');
 		}
+
+		initializeCampaignLayout(campaign);
 	}
 
 	function getScrollPercent() {

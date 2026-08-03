@@ -44,6 +44,8 @@
 	var strings = window.bellepopupsAdmin || {};
 	var imageLayoutCompatibility = strings.imageLayouts || {};
 	var previewDeviceStorageKey = 'bellepopups_preview_device';
+	var previewWidthStorageKey = 'bellepopups_preview_width';
+	var previewWidths = [320, 360, 375, 390, 414];
 	var datepickerDismissalBound = false;
 
 	document.documentElement.classList.add('bellepopups-admin-ready');
@@ -610,6 +612,16 @@
 		}
 	}
 
+	function syncResponsiveImageHelp(form, type) {
+		var help = form.querySelector('[data-bellepopups-responsive-image-help]');
+
+		if (!help) {
+			return;
+		}
+
+		help.hidden = !isImageLayoutAllowed(type, 'side');
+	}
+
 	function getImageLayoutMemory(form) {
 		try {
 			return JSON.parse(form.getAttribute('data-bellepopups-image-layout-memory') || '{}') || {};
@@ -638,6 +650,8 @@
 		var attempted = options && options.attempted ? options.attempted : selected;
 		var effective;
 		var message;
+
+		syncResponsiveImageHelp(form, type);
 
 		if (lastType && lastType !== type) {
 			memory[lastType] = selected;
@@ -832,6 +846,10 @@
 			} else {
 				control.setAttribute('aria-disabled', 'true');
 			}
+
+			control.querySelectorAll('[data-bellepopups-color-picker], [data-bellepopups-color-preset]').forEach(function (colorControl) {
+				colorControl.disabled = !enabled;
+			});
 		});
 
 		fields.forEach(function (field) {
@@ -851,8 +869,142 @@
 
 	function normalizeHex(value, fallback) {
 		var color = String(value || '').trim();
+		var match = color.match(/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i);
 
-		return /^#[0-9a-f]{6}$/i.test(color) ? color : fallback;
+		if (!match) {
+			return fallback;
+		}
+
+		color = match[1];
+		if (color.length === 3) {
+			color = color.split('').map(function (channel) { return channel + channel; }).join('');
+		}
+
+		return '#' + color;
+	}
+
+	function deriveHoverColor(value) {
+		var color = normalizeHex(value, '#d0963f');
+		var factor = parseFloat(strings.interactiveColorFactor || '0.84');
+		var channels = [1, 3, 5].map(function (offset) {
+			return Math.round(parseInt(color.slice(offset, offset + 2), 16) * (isFinite(factor) ? factor : 0.84));
+		});
+
+		return '#' + channels.map(function (channel) {
+			return channel.toString(16).padStart(2, '0');
+		}).join('');
+	}
+
+	function getColorTokens(state) {
+		return {
+			'--bellepopups-token-surface': state.bgColor,
+			'--bellepopups-token-title': state.titleColor,
+			'--bellepopups-token-body': state.textColor,
+			'--bellepopups-token-close': state.closeColor,
+			'--bellepopups-token-overlay': state.image.overlayColor,
+			'--bellepopups-token-button-bg': state.accentColor,
+			'--bellepopups-token-button-text': state.buttonTextColor,
+			'--bellepopups-token-button-hover-bg': state.accentHoverColor,
+			'--bellepopups-token-button-hover-text': state.buttonTextColor,
+			'--bellepopups-token-focus-ring': state.accentColor,
+			'--bellepopups-token-border': '#dedede'
+		};
+	}
+
+	function relativeLuminance(hex) {
+		return [1, 3, 5].map(function (offset) {
+			var channel = parseInt(hex.slice(offset, offset + 2), 16) / 255;
+
+			return channel <= 0.03928 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4);
+		}).reduce(function (total, channel, index) {
+			return total + channel * [0.2126, 0.7152, 0.0722][index];
+		}, 0);
+	}
+
+	function getContrastRatio(foreground, background) {
+		var first = relativeLuminance(foreground);
+		var second = relativeLuminance(background);
+
+		return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
+	}
+
+	function syncContrastPanel(form) {
+		var panel = form.querySelector('[data-bellepopups-contrast-panel]');
+
+		if (!panel) {
+			return;
+		}
+
+		panel.querySelectorAll('[data-bellepopups-contrast-pair]').forEach(function (row) {
+			var foregroundField = form.elements[row.dataset.foreground];
+			var backgroundField = form.elements[row.dataset.background];
+			var foreground = normalizeHex(foregroundField ? foregroundField.value : '', '#000000');
+			var background = normalizeHex(backgroundField ? backgroundField.value : '', '#ffffff');
+			var threshold = parseFloat(row.dataset.threshold || '4.5');
+			var ratio = getContrastRatio(foreground, background);
+			var passed = ratio >= threshold;
+			var label = strings['contrast' + row.dataset.bellepopupsContrastPair.charAt(0).toUpperCase() + row.dataset.bellepopupsContrastPair.slice(1)] || row.dataset.bellepopupsContrastPair;
+
+			row.classList.toggle('is-warning', !passed);
+			row.classList.toggle('is-pass', passed);
+			row.textContent = label + ': ' + ratio.toFixed(2) + ':1 — ' + (passed ? strings.contrastPass : (strings.contrastWarning + ' ' + threshold + ':1'));
+		});
+	}
+
+	function bindColorControls(form) {
+		form.querySelectorAll('[data-bellepopups-color-control]').forEach(function (control) {
+			var textInput = control.querySelector('[data-bellepopups-color-text]');
+			var picker = control.querySelector('[data-bellepopups-color-picker]');
+			var error = control.querySelector('[data-bellepopups-color-error]');
+
+			if (!textInput || !picker) {
+				return;
+			}
+
+			function syncFromText(canonicalize) {
+				if (canonicalize) {
+					var canonical = normalizeHex(textInput.value, '');
+					if (canonical) {
+						textInput.value = canonical.toUpperCase();
+					}
+				}
+				var valid = /^#[0-9a-f]{6}$/i.test(textInput.value.trim());
+
+				textInput.setAttribute('aria-invalid', valid ? 'false' : 'true');
+				if (error) {
+					error.hidden = valid;
+				}
+				if (valid) {
+					picker.value = textInput.value.trim().toLowerCase();
+				}
+				syncContrastPanel(form);
+			}
+
+			function updateCanonicalValue(value) {
+				textInput.value = normalizeHex(value, textInput.value).toUpperCase();
+				textInput.dispatchEvent(new Event('input', { bubbles: true }));
+			}
+
+			textInput.addEventListener('input', function () { syncFromText(false); });
+			textInput.addEventListener('change', function () { syncFromText(true); });
+			textInput.addEventListener('paste', function () {
+				window.setTimeout(function () {
+					syncFromText(true);
+					textInput.dispatchEvent(new Event('input', { bubbles: true }));
+				}, 0);
+			});
+			picker.addEventListener('input', function () {
+				updateCanonicalValue(picker.value);
+			});
+			control.querySelectorAll('[data-bellepopups-color-preset]').forEach(function (preset) {
+				preset.addEventListener('click', function () {
+					updateCanonicalValue(preset.value);
+				});
+			});
+			syncFromText(true);
+		});
+
+		syncContrastPanel(form);
 	}
 
 	function normalizePercent(value, fallback) {
@@ -1005,6 +1157,10 @@
 			if (message) {
 				message.hidden = enabled;
 			}
+
+			control.querySelectorAll('[data-bellepopups-color-picker], [data-bellepopups-color-preset]').forEach(function (colorControl) {
+				colorControl.disabled = !enabled;
+			});
 		});
 
 		return enabled;
@@ -1214,6 +1370,7 @@
 		}
 
 		var topLabel = normalizeSingleLineText(getValue(form, 'top_label', ''), 40);
+		var accentColor = normalizeHex(getValue(form, 'accent_color', '#d0963f'), '#d0963f');
 
 		return {
 			type: type,
@@ -1229,8 +1386,10 @@
 			hasButton: buttonEnabled,
 			trustText: getValue(form, 'trust_text', '').trim(),
 			bgColor: normalizeHex(getValue(form, 'bg_color', '#ffffff'), '#ffffff'),
+			titleColor: normalizeHex(getValue(form, 'title_color', getValue(form, 'text_color', '#101010')), '#101010'),
 			textColor: normalizeHex(getValue(form, 'text_color', '#101010'), '#101010'),
-			accentColor: normalizeHex(getValue(form, 'accent_color', '#d0963f'), '#d0963f'),
+			accentColor: accentColor,
+			accentHoverColor: deriveHoverColor(accentColor),
 			buttonTextColor: normalizeHex(getValue(form, 'button_text_color', '#101010'), '#101010'),
 			closeColor: normalizeHex(getValue(form, 'close_color', '#101010'), '#101010'),
 			cornerStyle: normalizeFromList(getValue(form, 'corner_style', 'soft'), cornerClasses, 'soft'),
@@ -1279,8 +1438,10 @@
 
 	function setPreviewVars(element, state) {
 		element.style.setProperty('--bellepopups-preview-bg', state.bgColor);
+		element.style.setProperty('--bellepopups-preview-title', state.titleColor);
 		element.style.setProperty('--bellepopups-preview-text', state.textColor);
 		element.style.setProperty('--bellepopups-preview-accent', state.accentColor);
+		element.style.setProperty('--bellepopups-preview-accent-hover', state.accentHoverColor);
 		element.style.setProperty('--bellepopups-preview-button-text', state.buttonTextColor);
 		element.style.setProperty('--bellepopups-preview-close-color', state.closeColor);
 		element.style.setProperty('--bellepopups-preview-image', state.hasImage ? 'url(\"' + state.image.url + '\")' : 'none');
@@ -1298,9 +1459,36 @@
 		}
 	}
 
+	function decodeCanonicalMarkup(value) {
+		var binary;
+		var bytes;
+
+		if (!value) {
+			return '';
+		}
+
+		try {
+			binary = window.atob(value);
+			bytes = Uint8Array.from(binary, function (character) {
+				return character.charCodeAt(0);
+			});
+
+			if (window.TextDecoder) {
+				return new window.TextDecoder('utf-8').decode(bytes);
+			}
+
+			return decodeURIComponent(Array.prototype.map.call(bytes, function (byte) {
+				return '%' + byte.toString(16).padStart(2, '0');
+			}).join(''));
+		} catch (error) {
+			return '';
+		}
+	}
+
 	function initializeCanonicalPreviewFrame(frame) {
 		var doc;
 		var stylesheet;
+		var canonicalMarkup;
 
 		if (!frame) {
 			return Boolean(frame);
@@ -1319,6 +1507,12 @@
 			return true;
 		}
 
+		canonicalMarkup = decodeCanonicalMarkup(frame.getAttribute('data-bellepopups-canonical-markup'));
+
+		if (!canonicalMarkup) {
+			return false;
+		}
+
 		doc.open();
 		doc.write([
 			'<!doctype html><html class="bellepopups-editor-preview-document"><head><meta charset="utf-8">',
@@ -1327,23 +1521,7 @@
 			'<main class="bellepopups-editor-preview-page" aria-hidden="true">',
 			'<span></span><span></span><span></span>',
 			'</main>',
-			'<div class="bellepopups-campaigns" aria-live="polite">',
-			'<div class="bellepopups-campaign__overlay bellepopups-campaign__overlay--visible" data-bellepopups-canonical-overlay>',
-			'<section class="bellepopups-campaign bellepopups-campaign--visible" data-bellepopups-canonical-campaign aria-hidden="false">',
-			'<span class="bellepopups-campaign__image-overlay" data-bellepopups-canonical-image-overlay hidden></span>',
-			'<span class="bellepopups-campaign__image" data-bellepopups-canonical-image hidden><img alt="" /></span>',
-			'<div class="bellepopups-campaign__content">',
-			'<p class="bellepopups-campaign__top-label" data-bellepopups-canonical-top-label hidden></p>',
-			'<p class="bellepopups-campaign__message" data-bellepopups-canonical-message></p>',
-			'<p class="bellepopups-campaign__trust" data-bellepopups-canonical-trust hidden></p>',
-			'<a class="bellepopups-campaign__button" data-bellepopups-canonical-button tabindex="-1" aria-hidden="true" hidden></a>',
-			'<button class="bellepopups-campaign__close" type="button" aria-label="Close campaign" tabindex="-1" aria-hidden="true">',
-			'<span aria-hidden="true">&times;</span>',
-			'</button>',
-			'</div>',
-			'</section>',
-			'</div>',
-			'</div>',
+			canonicalMarkup,
 			'</body></html>'
 		].join(''));
 		doc.close();
@@ -1485,7 +1663,7 @@
 
 		host = frame.parentElement;
 		device = normalizePreviewDevice(frame.getAttribute('data-preview-device'));
-		viewportWidth = device === 'mobile' ? 390 : 1280;
+		viewportWidth = device === 'mobile' ? normalizePreviewWidth(frame.getAttribute('data-preview-width')) : 1280;
 		viewportHeight = device === 'mobile' ? 720 : 720;
 		availableWidth = Math.max(1, host.clientWidth);
 		availableHeight = Math.max(1, host.clientHeight);
@@ -1510,6 +1688,7 @@
 		var trust;
 		var button;
 		var classes;
+		var colorTokens;
 
 		if (!initializeCanonicalPreviewFrame(frame)) {
 			return;
@@ -1538,7 +1717,8 @@
 			'bellepopups-campaign--corners-' + state.cornerStyle,
 			'bellepopups-campaign--format-' + state.format,
 			'bellepopups-campaign--button-' + state.buttonRadius,
-			'bellepopups-campaign--device-all'
+			'bellepopups-campaign--device-all',
+			'bellepopups-campaign--mode-editor'
 		];
 
 		if (state.hasImage) {
@@ -1551,11 +1731,10 @@
 		campaign.setAttribute('aria-hidden', 'false');
 		campaign.setAttribute('role', state.typeClass === 'modal' ? 'dialog' : 'status');
 		campaign.style.setProperty('--bellepopups-index', '0');
-		campaign.style.setProperty('--bellepopups-campaign-bg', state.bgColor);
-		campaign.style.setProperty('--bellepopups-campaign-text', state.textColor);
-		campaign.style.setProperty('--bellepopups-campaign-accent', state.accentColor);
-		campaign.style.setProperty('--bellepopups-campaign-button-text', state.buttonTextColor);
-		campaign.style.setProperty('--bellepopups-campaign-close-color', state.closeColor);
+		colorTokens = getColorTokens(state);
+		Object.keys(colorTokens).forEach(function (token) {
+			campaign.style.setProperty(token, colorTokens[token]);
+		});
 		campaign.style.setProperty('--bellepopups-campaign-image', state.hasImage ? 'url("' + state.image.url + '")' : 'none');
 		campaign.style.setProperty('--bellepopups-campaign-overlay-color', state.image.overlayColor);
 		campaign.style.setProperty('--bellepopups-campaign-overlay-opacity', String(state.image.overlay / 100));
@@ -1647,6 +1826,12 @@
 		return device === 'mobile' ? 'mobile' : 'desktop';
 	}
 
+	function normalizePreviewWidth(width) {
+		var parsed = parseInt(width, 10);
+
+		return previewWidths.indexOf(parsed) !== -1 ? parsed : previewWidths[0];
+	}
+
 	function getStoredPreviewDevice() {
 		try {
 			return normalizePreviewDevice(window.sessionStorage.getItem(previewDeviceStorageKey));
@@ -1659,6 +1844,48 @@
 		try {
 			window.sessionStorage.setItem(previewDeviceStorageKey, normalizePreviewDevice(device));
 		} catch (error) {}
+	}
+
+	function getStoredPreviewWidth() {
+		try {
+			return normalizePreviewWidth(window.sessionStorage.getItem(previewWidthStorageKey));
+		} catch (error) {
+			return previewWidths[0];
+		}
+	}
+
+	function storePreviewWidth(width) {
+		try {
+			window.sessionStorage.setItem(previewWidthStorageKey, String(normalizePreviewWidth(width)));
+		} catch (error) {}
+	}
+
+	function setPreviewWidth(preview, width, shouldStore) {
+		var normalizedWidth = normalizePreviewWidth(width);
+		var selector = preview ? preview.querySelector('[data-bellepopups-preview-width]') : null;
+		var frame = preview ? preview.bellepopupsCanonicalPreviewFrame || preview.querySelector('[data-bellepopups-preview-frame]') : null;
+
+		if (!preview) {
+			return;
+		}
+
+		preview.setAttribute('data-preview-width', String(normalizedWidth));
+		preview.style.setProperty('--bellepopups-live-preview-device-width', 'min(' + normalizedWidth + 'px, 100%)');
+
+		if (selector) {
+			selector.value = String(normalizedWidth);
+		}
+
+		if (frame) {
+			frame.setAttribute('data-preview-width', String(normalizedWidth));
+			window.requestAnimationFrame(function () {
+				layoutCanonicalPreviewFrame(frame);
+			});
+		}
+
+		if (shouldStore) {
+			storePreviewWidth(normalizedWidth);
+		}
 	}
 
 	function restoreLivePreviewCampaign(preview) {
@@ -1674,6 +1901,7 @@
 
 	function setPreviewDevice(preview, device, shouldStore) {
 		var normalizedDevice = normalizePreviewDevice(device);
+		var widthControl;
 
 		if (!preview) {
 			return;
@@ -1682,6 +1910,11 @@
 		preview.setAttribute('data-preview-device', normalizedDevice);
 		preview.classList.toggle('is-desktop-preview', normalizedDevice === 'desktop');
 		preview.classList.toggle('is-mobile-preview', normalizedDevice === 'mobile');
+		widthControl = preview.querySelector('[data-bellepopups-preview-width-control]');
+
+		if (widthControl) {
+			widthControl.hidden = normalizedDevice !== 'mobile';
+		}
 
 		preview.querySelectorAll('[data-bellepopups-preview-device]').forEach(function (button) {
 			var isActive = button.getAttribute('data-bellepopups-preview-device') === normalizedDevice;
@@ -1737,6 +1970,15 @@
 			setPreviewDevice(preview, button.getAttribute('data-bellepopups-preview-device'), true);
 		});
 
+		preview.addEventListener('change', function (event) {
+			var selector = event.target && event.target.matches && event.target.matches('[data-bellepopups-preview-width]') ? event.target : null;
+
+			if (selector) {
+				setPreviewWidth(preview, selector.value, true);
+			}
+		});
+
+		setPreviewWidth(preview, getStoredPreviewWidth(), false);
 		setPreviewDevice(preview, getStoredPreviewDevice(), false);
 		preview.setAttribute('data-bellepopups-preview-device-bound', 'true');
 	}
@@ -1890,8 +2132,8 @@
 
 	function openTestPreview(form, returnFocus) {
 		var state = getFormState(form);
-		var admin = form.closest('.bellepopups-admin');
-		var root = admin ? admin.querySelector('[data-bellepopups-test-preview]') : null;
+		var rootId = returnFocus ? returnFocus.getAttribute('aria-controls') : '';
+		var root = rootId ? document.getElementById(rootId) : document.querySelector('[data-bellepopups-test-preview]');
 		var overlay = root ? root.querySelector('[data-bellepopups-test-overlay]') : null;
 		var campaign = root ? root.querySelector('[data-bellepopups-test-campaign]') : null;
 		var close = root ? root.querySelector('[data-bellepopups-test-close]') : null;
@@ -1931,6 +2173,7 @@
 		var imageLayout = getEffectiveImageLayout(typeClass, image.layout || 'none');
 		var format = 'auto';
 		var topLabel = normalizeSingleLineText(data && data.topLabel ? data.topLabel : '', 40);
+		var accentColor = normalizeHex(data && data.accentColor, '#d0963f');
 
 		if (usesImageDerivedFormat(typeClass) && imageLayout === 'side') {
 			format = 'horizontal';
@@ -1963,8 +2206,10 @@
 			hasButton: !!(data && data.hasButton),
 			trustText: data && data.trustText ? String(data.trustText) : '',
 			bgColor: normalizeHex(data && data.bgColor, '#ffffff'),
+			titleColor: normalizeHex(data && data.titleColor, normalizeHex(data && data.textColor, '#101010')),
 			textColor: normalizeHex(data && data.textColor, '#101010'),
-			accentColor: normalizeHex(data && data.accentColor, '#d0963f'),
+			accentColor: accentColor,
+			accentHoverColor: deriveHoverColor(accentColor),
 			buttonTextColor: normalizeHex(data && data.buttonTextColor, '#101010'),
 			closeColor: normalizeHex(data && data.closeColor, '#101010'),
 			cornerStyle: normalizeFromList(data && data.cornerStyle || 'soft', cornerClasses, 'soft'),
@@ -2599,6 +2844,7 @@
 			'[name="button_target"]',
 			'[name="trust_text"]',
 			'[name="bg_color"]',
+			'[name="title_color"]',
 			'[name="text_color"]',
 			'[name="accent_color"]',
 			'[name="button_text_color"]',
@@ -2625,14 +2871,14 @@
 			'[name="device_scope"]'
 		].join(', '));
 		var testButton = form.querySelector('[data-bellepopups-test-trigger]');
-		var admin = form.closest('.bellepopups-admin');
-		var testRoot = admin ? admin.querySelector('[data-bellepopups-test-preview]') : null;
-		var mobilePreviewButton = admin ? admin.querySelector('[data-bellepopups-mobile-preview-trigger]') : null;
+		var testRoot = document.querySelector('[data-bellepopups-test-preview]');
+		var mobilePreviewButton = document.querySelector('[data-bellepopups-mobile-preview-trigger]');
 
 		bindImagePicker(form);
 		bindImageLayoutCompatibility(form);
 		bindImageDependentControls(form);
 		bindCtaSuggestions(form);
+		bindColorControls(form);
 		bindDatepickers(form);
 		bindPreviewDeviceSelector(form);
 		bindEditorTabs(form);
@@ -2652,14 +2898,14 @@
 
 		if (testButton) {
 			testButton.addEventListener('click', function () {
-				closeOpenOverlays(null);
+				closeOpenOverlays('preview');
 				openTestPreview(form, testButton);
 			});
 		}
 
 		if (mobilePreviewButton) {
 			mobilePreviewButton.addEventListener('click', function () {
-				closeOpenOverlays(null);
+				closeOpenOverlays('preview');
 				openTestPreview(form, mobilePreviewButton);
 			});
 		}

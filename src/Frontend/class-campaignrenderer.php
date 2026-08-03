@@ -8,6 +8,7 @@
 namespace BellePopups\Frontend;
 
 use BellePopups\Domain\Campaign;
+use BellePopups\Rendering\CampaignRenderContext;
 use BellePopups\Service\CampaignImageService;
 use BellePopups\Service\CampaignTypeService;
 use BellePopups\Service\DeviceRulesService;
@@ -102,7 +103,8 @@ final class CampaignRenderer {
 		echo '<div class="bellepopups-campaigns" aria-live="polite">';
 
 		foreach ( $this->campaigns as $index => $campaign ) {
-			$this->render_campaign( $campaign, (int) $index );
+			$context = PreviewController::is_preview_request() ? CampaignRenderContext::preview( (int) $index ) : CampaignRenderContext::frontend( (int) $index );
+			echo $this->render_campaign( $campaign, $context ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Renderer escapes every dynamic value.
 		}
 
 		echo '</div>';
@@ -111,15 +113,16 @@ final class CampaignRenderer {
 	/**
 	 * Render one campaign.
 	 *
-	 * @param Campaign $campaign Campaign.
-	 * @param int      $index Index.
+	 * @param Campaign              $campaign Campaign.
+	 * @param CampaignRenderContext $context Render context.
+	 * @return string
 	 */
-	private function render_campaign( Campaign $campaign, int $index ): void {
+	public function render_campaign( Campaign $campaign, CampaignRenderContext $context ): string {
 		$type         = $this->type_service->normalize( $campaign->get_type() );
 		$device_scope = $this->device_rules_service->normalize_scope( $campaign->get_device_scope() );
 
-		if ( ( 'active' !== $campaign->get_status() && ! PreviewController::is_preview_request() ) || '' === trim( $campaign->get_message() ) ) {
-			return;
+		if ( CampaignRenderContext::MODE_FRONTEND === $context->get_mode() && ( 'active' !== $campaign->get_status() && ! PreviewController::is_preview_request() ) ) {
+			return '';
 		}
 
 		$button_text         = trim( $campaign->get_button_text() );
@@ -140,23 +143,32 @@ final class CampaignRenderer {
 		$campaign_format     = $this->get_effective_format( $type, $campaign->get_campaign_format(), $image_layout );
 		$button_radius       = $this->normalize_button_radius( $campaign->get_button_radius() );
 
-		$label_id = 'bellepopups-campaign-message-' . $campaign->get_id();
-		$class    = 'bellepopups-campaign bellepopups-campaign--pending bellepopups-campaign--' . str_replace( '_', '-', $type ) . ' bellepopups-campaign--corners-' . $campaign->get_corner_style() . ' bellepopups-campaign--format-' . $campaign_format . ' bellepopups-campaign--button-' . $button_radius . ' bellepopups-campaign--device-' . $device_scope;
+		$message  = '' !== trim( $campaign->get_message() ) ? $campaign->get_message() : __( 'Message for your clients', 'bellepopups' );
+		$label_id = 'bellepopups-campaign-message-' . $campaign->get_id() . '-' . $context->get_mode();
+		$class    = 'bellepopups-campaign bellepopups-campaign--' . ( $context->is_initially_hidden() ? 'pending' : 'visible' ) . ' bellepopups-campaign--' . str_replace( '_', '-', $type ) . ' bellepopups-campaign--corners-' . $campaign->get_corner_style() . ' bellepopups-campaign--format-' . $campaign_format . ' bellepopups-campaign--button-' . $button_radius . ' bellepopups-campaign--device-' . $device_scope . ' bellepopups-campaign--mode-' . $context->get_mode();
 
 		if ( $has_image && 'none' !== $image_layout ) {
 			$class .= ' bellepopups-campaign--has-image bellepopups-campaign--image-' . $image_layout;
 		}
 
-		$is_modal    = 'modal' === $type;
-		$style_parts = array(
-			sprintf( '--bellepopups-index: %d', max( 0, $index ) ),
-			sprintf( '--bellepopups-campaign-bg: %s', $campaign->get_bg_color() ),
-			sprintf( '--bellepopups-campaign-text: %s', $campaign->get_text_color() ),
-			sprintf( '--bellepopups-campaign-accent: %s', $campaign->get_accent_color() ),
-			sprintf( '--bellepopups-campaign-button-text: %s', $campaign->get_button_text_color() ),
-			sprintf( '--bellepopups-campaign-close-color: %s', $campaign->get_close_color() ),
+		$is_modal     = 'modal' === $type;
+		$color_tokens = $this->visual_style_service->get_color_tokens(
+			$campaign->get_bg_color(),
+			$campaign->get_text_color(),
+			$campaign->get_accent_color(),
+			$campaign->get_button_text_color(),
+			$campaign->get_close_color(),
+			$campaign->get_image_overlay_color(),
+			$campaign->get_title_color()
+		);
+		$style_parts  = array(
+			sprintf( '--bellepopups-index: %d', $context->get_index() ),
 			sprintf( '--bellepopups-campaign-border-radius: %s', $this->visual_style_service->get_corner_radius( $campaign->get_corner_style() ) ),
 		);
+
+		foreach ( $color_tokens as $token => $value ) {
+			$style_parts[] = sprintf( '%s: %s', $token, $value );
+		}
 
 		if ( $has_image && 'none' !== $image_layout ) {
 			$style_parts[] = sprintf( '--bellepopups-campaign-image-position-x: %s%%', (string) $image_position_x );
@@ -169,10 +181,14 @@ final class CampaignRenderer {
 			$style_parts[] = sprintf( '--bellepopups-campaign-overlay-opacity: %s', (string) ( $image_overlay / 100 ) );
 		}
 
-		$style = implode( '; ', $style_parts ) . ';';
+		$style                       = implode( '; ', $style_parts ) . ';';
+		$disabled_control_attributes = $context->is_interactive() ? '' : ' tabindex="-1" aria-hidden="true"';
+		$hidden_attributes           = $context->is_initially_hidden() ? ' aria-hidden="true" hidden' : ' aria-hidden="false"';
+
+		ob_start();
 
 		printf(
-			'<section class="%1$s" data-bellepopups-campaign="%2$s" data-bellepopups-id="%2$s" data-bellepopups-device="%11$s" data-bellepopups-trigger="%6$s" data-bellepopups-delay="%7$s" data-bellepopups-scroll="%8$s" data-bellepopups-frequency="%9$s" data-bellepopups-frequency-days="%10$s" data-bellepopups-role="%3$s" data-bellepopups-label-id="%4$s" aria-hidden="true" style="%5$s" hidden>',
+			'<section class="%1$s" data-bellepopups-campaign="%2$s" data-bellepopups-id="%2$s" data-bellepopups-device="%11$s" data-bellepopups-trigger="%6$s" data-bellepopups-delay="%7$s" data-bellepopups-scroll="%8$s" data-bellepopups-frequency="%9$s" data-bellepopups-frequency-days="%10$s" data-bellepopups-role="%3$s" data-bellepopups-label-id="%4$s" data-bellepopups-render-mode="%12$s" data-bellepopups-render-viewport="%13$s" data-bellepopups-render-locale="%14$s" data-bellepopups-accessibility-mode="%15$s" data-bellepopups-canonical-campaign style="%5$s"%16$s>',
 			esc_attr( $class ),
 			esc_attr( (string) $campaign->get_id() ),
 			esc_attr( $is_modal ? 'dialog' : 'status' ),
@@ -183,42 +199,68 @@ final class CampaignRenderer {
 			esc_attr( (string) $campaign->get_scroll_percent() ),
 			esc_attr( $campaign->get_frequency_type() ),
 			esc_attr( (string) $campaign->get_frequency_days() ),
-			esc_attr( $device_scope )
+			esc_attr( $device_scope ),
+			esc_attr( $context->get_mode() ),
+			esc_attr( (string) $context->get_viewport_width() ),
+			esc_attr( $context->get_locale() ),
+			esc_attr( $context->get_accessibility_mode() ),
+			$hidden_attributes // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Fixed renderer-owned attributes.
 		);
 
-		if ( $has_background ) {
-			echo '<span class="bellepopups-campaign__image-overlay" aria-hidden="true"></span>';
-		} elseif ( $has_image && 'none' !== $image_layout ) {
-			echo '<span class="bellepopups-campaign__image" aria-hidden="true">';
-			echo '<img src="' . esc_url( $image_data['url'] ) . '" alt="' . esc_attr( $image_data['alt'] ) . '" loading="lazy" decoding="async" />';
-			echo '</span>';
-		}
+		echo '<span class="bellepopups-campaign__image-overlay" data-bellepopups-canonical-image-overlay aria-hidden="true"' . ( $has_background ? '' : ' hidden' ) . '></span>';
+		echo '<div class="bellepopups-campaign__layout">';
+		echo '<span class="bellepopups-campaign__image" data-bellepopups-canonical-image aria-hidden="true"' . ( $has_image && 'none' !== $image_layout && ! $has_background ? '' : ' hidden' ) . '>';
+		echo '<img src="' . esc_url( $has_image ? $image_data['url'] : '' ) . '" alt="' . esc_attr( $has_image ? $image_data['alt'] : '' ) . '" loading="lazy" decoding="async" />';
+		echo '</span>';
 
 		echo '<div class="bellepopups-campaign__content">';
+		echo '<p class="bellepopups-campaign__top-label" data-bellepopups-canonical-top-label' . ( $show_top_label ? '' : ' hidden' ) . '>' . esc_html( $top_label ) . '</p>';
+		echo '<p id="' . esc_attr( $label_id ) . '" class="bellepopups-campaign__message" data-bellepopups-canonical-message>' . esc_html( $message ) . '</p>';
+		echo '<p class="bellepopups-campaign__trust" data-bellepopups-canonical-trust' . ( '' !== trim( $campaign->get_trust_text() ) ? '' : ' hidden' ) . '>' . esc_html( $campaign->get_trust_text() ) . '</p>';
 
-		if ( $show_top_label ) {
-			echo '<p class="bellepopups-campaign__top-label">' . esc_html( $top_label ) . '</p>';
-		}
-
-		echo '<p id="' . esc_attr( $label_id ) . '" class="bellepopups-campaign__message">' . esc_html( $campaign->get_message() ) . '</p>';
-
-		if ( '' !== trim( $campaign->get_trust_text() ) ) {
-			echo '<p class="bellepopups-campaign__trust">' . esc_html( $campaign->get_trust_text() ) . '</p>';
-		}
-
-		if ( $has_button ) {
+		$button_attributes = '';
+		if ( $has_button && $context->links_are_enabled() ) {
+			$button_attributes .= ' href="' . esc_url( $button_url ) . '"';
 			if ( 'new' === $button_target ) {
-				echo '<a class="bellepopups-campaign__button" href="' . esc_url( $button_url ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( $button_label ) . '</a>';
-			} else {
-				echo '<a class="bellepopups-campaign__button" href="' . esc_url( $button_url ) . '">' . esc_html( $button_label ) . '</a>';
+				$button_attributes .= ' target="_blank" rel="noopener noreferrer"';
 			}
+		} else {
+			$button_attributes .= ' role="button" aria-disabled="true" tabindex="-1"';
 		}
+		echo '<a class="bellepopups-campaign__button" data-bellepopups-canonical-button' . $button_attributes . ( $has_button ? '' : ' hidden' ) . '>' . esc_html( $button_label ) . '</a>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Attributes are escaped above.
 
-		echo '<button class="bellepopups-campaign__close" type="button" aria-label="' . esc_attr__( 'Close campaign', 'bellepopups' ) . '" data-bellepopups-close>';
+		echo '<button class="bellepopups-campaign__close" type="button" aria-label="' . esc_attr__( 'Close campaign', 'bellepopups' ) . '" data-bellepopups-close data-bellepopups-canonical-close' . $disabled_control_attributes . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Fixed renderer-owned attributes.
 		echo '<span aria-hidden="true">&times;</span>';
 		echo '</button>';
 		echo '</div>';
+		echo '</div>';
 		echo '</section>';
+
+		$output = ob_get_clean();
+
+		return is_string( $output ) ? $output : '';
+	}
+
+	/**
+	 * Render one complete campaign surface for editor and thumbnail contexts.
+	 *
+	 * @param Campaign              $campaign Campaign.
+	 * @param CampaignRenderContext $context Render context.
+	 */
+	public function render_surface( Campaign $campaign, CampaignRenderContext $context ): string {
+		$campaign_markup = $this->render_campaign( $campaign, $context );
+
+		if ( '' === $campaign_markup ) {
+			return '';
+		}
+
+		if ( 'modal' === $this->type_service->normalize( $campaign->get_type() ) ) {
+			$campaign_markup = '<div class="bellepopups-campaign__overlay bellepopups-campaign__overlay--visible" data-bellepopups-canonical-overlay>' . $campaign_markup . '</div>';
+		} else {
+			$campaign_markup = '<div class="bellepopups-campaign__overlay" data-bellepopups-canonical-overlay hidden></div>' . $campaign_markup;
+		}
+
+		return '<div class="bellepopups-campaigns bellepopups-campaigns--mode-' . esc_attr( $context->get_mode() ) . '" data-bellepopups-render-surface>' . $campaign_markup . '</div>';
 	}
 
 	/**

@@ -436,6 +436,19 @@ final class CampaignPostType {
 
 		register_post_meta(
 			CampaignRepository::POST_TYPE,
+			Campaign::META_TITLE_COLOR,
+			array(
+				'type'              => 'string',
+				'single'            => true,
+				'default'           => VisualStyleService::DEFAULT_TITLE_COLOR,
+				'sanitize_callback' => array( $this->visual_style_service, 'normalize_title_color' ),
+				'auth_callback'     => array( $this, 'can_manage_campaign_meta' ),
+				'show_in_rest'      => false,
+			)
+		);
+
+		register_post_meta(
+			CampaignRepository::POST_TYPE,
 			Campaign::META_TEXT_COLOR,
 			array(
 				'type'              => 'string',

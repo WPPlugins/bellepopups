@@ -155,6 +155,7 @@ final class CampaignRepository {
 			'frequency_type'      => Campaign::META_FREQUENCY_TYPE,
 			'frequency_days'      => Campaign::META_FREQUENCY_DAYS,
 			'bg_color'            => Campaign::META_BG_COLOR,
+			'title_color'         => Campaign::META_TITLE_COLOR,
 			'text_color'          => Campaign::META_TEXT_COLOR,
 			'accent_color'        => Campaign::META_ACCENT_COLOR,
 			'button_text_color'   => Campaign::META_BUTTON_TEXT_COLOR,
@@ -438,6 +439,7 @@ final class CampaignRepository {
 		update_post_meta( $campaign_id, Campaign::META_FREQUENCY_TYPE, $data['frequency_type'] );
 		update_post_meta( $campaign_id, Campaign::META_FREQUENCY_DAYS, $data['frequency_days'] );
 		update_post_meta( $campaign_id, Campaign::META_BG_COLOR, $data['bg_color'] );
+		update_post_meta( $campaign_id, Campaign::META_TITLE_COLOR, $data['title_color'] );
 		update_post_meta( $campaign_id, Campaign::META_TEXT_COLOR, $data['text_color'] );
 		update_post_meta( $campaign_id, Campaign::META_ACCENT_COLOR, $data['accent_color'] );
 		update_post_meta( $campaign_id, Campaign::META_BUTTON_TEXT_COLOR, $data['button_text_color'] );
@@ -474,6 +476,9 @@ final class CampaignRepository {
 		$frequency_days      = $this->frequency_service->normalize_days( get_post_meta( $post->ID, Campaign::META_FREQUENCY_DAYS, true ) );
 		$bg_color            = $this->visual_style_service->normalize_bg_color( get_post_meta( $post->ID, Campaign::META_BG_COLOR, true ) );
 		$text_color          = $this->visual_style_service->normalize_text_color( get_post_meta( $post->ID, Campaign::META_TEXT_COLOR, true ) );
+		$title_color_raw     = get_post_meta( $post->ID, Campaign::META_TITLE_COLOR, true );
+		$title_color_value   = is_scalar( $title_color_raw ) ? trim( (string) $title_color_raw ) : '';
+		$title_color         = '' === $title_color_value ? $text_color : $this->visual_style_service->normalize_title_color( $title_color_raw );
 		$accent_color        = $this->visual_style_service->normalize_accent_color( get_post_meta( $post->ID, Campaign::META_ACCENT_COLOR, true ) );
 		$button_text_color   = $this->visual_style_service->normalize_button_text_color( get_post_meta( $post->ID, Campaign::META_BUTTON_TEXT_COLOR, true ) );
 		$close_color         = $this->visual_style_service->normalize_close_color( get_post_meta( $post->ID, Campaign::META_CLOSE_COLOR, true ) );
@@ -540,7 +545,8 @@ final class CampaignRepository {
 			$image_position_y,
 			$image_overlay,
 			$image_overlay_color,
-			$this->get_meta_string( (int) $post->ID, Campaign::META_TRUST_TEXT )
+			$this->get_meta_string( (int) $post->ID, Campaign::META_TRUST_TEXT ),
+			$title_color
 		);
 	}
 
