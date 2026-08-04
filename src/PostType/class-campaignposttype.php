@@ -12,6 +12,7 @@ use BellePopups\Repository\CampaignRepository;
 use BellePopups\Service\CampaignStatusService;
 use BellePopups\Service\CampaignTypeService;
 use BellePopups\Service\CampaignImageService;
+use BellePopups\Service\ImageFramingService;
 use BellePopups\Service\DisplayRulesService;
 use BellePopups\Service\DisplayTimingService;
 use BellePopups\Service\DeviceRulesService;
@@ -101,6 +102,13 @@ final class CampaignPostType {
 	private CampaignImageService $campaign_image_service;
 
 	/**
+	 * Shared responsive image framing.
+	 *
+	 * @var ImageFramingService
+	 */
+	private ImageFramingService $image_framing_service;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param CampaignTypeService   $type_service Campaign type service.
@@ -112,8 +120,9 @@ final class CampaignPostType {
 	 * @param VisualStyleService    $visual_style_service Visual style service.
 	 * @param ScheduleService       $schedule_service Schedule service.
 	 * @param CampaignImageService  $campaign_image_service Campaign image service.
+	 * @param ImageFramingService   $image_framing_service Shared responsive image framing.
 	 */
-	public function __construct( CampaignTypeService $type_service, CampaignStatusService $status_service, DisplayRulesService $display_rules_service, DisplayTimingService $display_timing_service, DeviceRulesService $device_rules_service, FrequencyService $frequency_service, VisualStyleService $visual_style_service, ScheduleService $schedule_service, CampaignImageService $campaign_image_service ) {
+	public function __construct( CampaignTypeService $type_service, CampaignStatusService $status_service, DisplayRulesService $display_rules_service, DisplayTimingService $display_timing_service, DeviceRulesService $device_rules_service, FrequencyService $frequency_service, VisualStyleService $visual_style_service, ScheduleService $schedule_service, CampaignImageService $campaign_image_service, ImageFramingService $image_framing_service ) {
 		$this->type_service           = $type_service;
 		$this->status_service         = $status_service;
 		$this->display_rules_service  = $display_rules_service;
@@ -123,6 +132,7 @@ final class CampaignPostType {
 		$this->visual_style_service   = $visual_style_service;
 		$this->schedule_service       = $schedule_service;
 		$this->campaign_image_service = $campaign_image_service;
+		$this->image_framing_service  = $image_framing_service;
 	}
 
 	/**
@@ -641,6 +651,39 @@ final class CampaignPostType {
 				'show_in_rest'      => false,
 			)
 		);
+
+		register_post_meta(
+			CampaignRepository::POST_TYPE,
+			Campaign::META_IMAGE_FRAME_SIZE,
+			array(
+				'type'              => 'integer',
+				'single'            => true,
+				'default'           => ImageFramingService::DEFAULT_DESKTOP_FRAME_SIZE,
+				'sanitize_callback' => array( $this->image_framing_service, 'normalize_desktop_frame_size' ),
+				'auth_callback'     => array( $this, 'can_manage_campaign_meta' ),
+				'show_in_rest'      => false,
+			)
+		);
+
+		foreach (
+			array(
+				Campaign::META_MOBILE_IMAGE_HEIGHT     => 'normalize_optional_mobile_height',
+				Campaign::META_MOBILE_IMAGE_POSITION_X => 'normalize_optional_position',
+				Campaign::META_MOBILE_IMAGE_POSITION_Y => 'normalize_optional_position',
+			) as $meta_key => $sanitize_callback
+		) {
+			register_post_meta(
+				CampaignRepository::POST_TYPE,
+				$meta_key,
+				array(
+					'type'              => 'integer',
+					'single'            => true,
+					'sanitize_callback' => array( $this->image_framing_service, $sanitize_callback ),
+					'auth_callback'     => array( $this, 'can_manage_campaign_meta' ),
+					'show_in_rest'      => false,
+				)
+			);
+		}
 
 		register_post_meta(
 			CampaignRepository::POST_TYPE,

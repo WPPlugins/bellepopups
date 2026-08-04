@@ -10,6 +10,7 @@ namespace BellePopups\Frontend;
 use BellePopups\Domain\Campaign;
 use BellePopups\Rendering\CampaignRenderContext;
 use BellePopups\Service\CampaignImageService;
+use BellePopups\Service\ImageFramingService;
 use BellePopups\Service\CampaignTypeService;
 use BellePopups\Service\DeviceRulesService;
 use BellePopups\Service\VisualStyleService;
@@ -48,6 +49,13 @@ final class CampaignRenderer {
 	private CampaignImageService $campaign_image_service;
 
 	/**
+	 * Shared responsive image framing.
+	 *
+	 * @var ImageFramingService
+	 */
+	private ImageFramingService $image_framing_service;
+
+	/**
 	 * Visual style definitions.
 	 *
 	 * @var VisualStyleService
@@ -68,12 +76,14 @@ final class CampaignRenderer {
 	 * @param DeviceRulesService   $device_rules_service Device rules service.
 	 * @param CampaignImageService $campaign_image_service Campaign image service.
 	 * @param VisualStyleService   $visual_style_service Visual style service.
+	 * @param ImageFramingService  $image_framing_service Shared responsive image framing.
 	 */
-	public function __construct( CampaignTypeService $type_service, DeviceRulesService $device_rules_service, CampaignImageService $campaign_image_service, VisualStyleService $visual_style_service ) {
+	public function __construct( CampaignTypeService $type_service, DeviceRulesService $device_rules_service, CampaignImageService $campaign_image_service, VisualStyleService $visual_style_service, ImageFramingService $image_framing_service ) {
 		$this->type_service           = $type_service;
 		$this->device_rules_service   = $device_rules_service;
 		$this->campaign_image_service = $campaign_image_service;
 		$this->visual_style_service   = $visual_style_service;
+		$this->image_framing_service  = $image_framing_service;
 	}
 
 	/**
@@ -135,8 +145,7 @@ final class CampaignRenderer {
 		$image_data          = $this->campaign_image_service->get_image_data( $campaign->get_image_id() );
 		$has_image           = '' !== $image_data['url'];
 		$image_layout        = $has_image ? $this->campaign_image_service->normalize_layout_for_type( $campaign->get_image_layout(), $type ) : 'none';
-		$image_position_x    = $this->campaign_image_service->normalize_position_x( $campaign->get_image_position_x() );
-		$image_position_y    = $this->campaign_image_service->normalize_position_y( $campaign->get_image_position_y() );
+		$image_framing       = $this->image_framing_service->resolve_image_framing( $campaign, $context );
 		$has_background      = $has_image && 'background' === $image_layout;
 		$image_overlay       = $has_background ? $this->campaign_image_service->normalize_overlay( $campaign->get_image_overlay() ) : 0;
 		$image_overlay_color = $has_background ? $this->campaign_image_service->normalize_overlay_color( $campaign->get_image_overlay_color() ) : '';
@@ -171,8 +180,9 @@ final class CampaignRenderer {
 		}
 
 		if ( $has_image && 'none' !== $image_layout ) {
-			$style_parts[] = sprintf( '--bellepopups-campaign-image-position-x: %s%%', (string) $image_position_x );
-			$style_parts[] = sprintf( '--bellepopups-campaign-image-position-y: %s%%', (string) $image_position_y );
+			foreach ( $image_framing['tokens'] as $token => $value ) {
+				$style_parts[] = sprintf( '%s: %s', $token, $value );
+			}
 		}
 
 		if ( $has_background ) {

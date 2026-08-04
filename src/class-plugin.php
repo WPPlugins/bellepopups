@@ -30,6 +30,7 @@ use BellePopups\Service\DisplayRulesService;
 use BellePopups\Service\DisplayTimingService;
 use BellePopups\Service\DeviceRulesService;
 use BellePopups\Service\FrequencyService;
+use BellePopups\Service\ImageFramingService;
 use BellePopups\Service\ScheduleService;
 use BellePopups\Service\VisualStyleService;
 
@@ -76,6 +77,8 @@ final class Plugin {
 
 		$this->initialized = true;
 
+		add_action( 'init', array( $this, 'load_textdomain' ), 0 );
+
 		$campaign_type_service   = new CampaignTypeService();
 		$campaign_status_service = new CampaignStatusService();
 		$display_rules_service   = new DisplayRulesService();
@@ -85,13 +88,14 @@ final class Plugin {
 		$visual_style_service    = new VisualStyleService();
 		$schedule_service        = new ScheduleService();
 		$campaign_image_service  = new CampaignImageService();
+		$image_framing_service   = new ImageFramingService( $campaign_image_service );
 		$campaign_preset_service = new CampaignPresetService();
-		$campaign_repository     = new CampaignRepository( $campaign_type_service, $campaign_status_service, $display_rules_service, $display_timing_service, $device_rules_service, $frequency_service, $visual_style_service, $schedule_service, $campaign_image_service );
-		$campaign_validation     = new CampaignValidationService( $campaign_type_service, $campaign_status_service, $display_rules_service, $display_timing_service, $device_rules_service, $frequency_service, $visual_style_service, $schedule_service, $campaign_image_service );
+		$campaign_repository     = new CampaignRepository( $campaign_type_service, $campaign_status_service, $display_rules_service, $display_timing_service, $device_rules_service, $frequency_service, $visual_style_service, $schedule_service, $campaign_image_service, $image_framing_service );
+		$campaign_validation     = new CampaignValidationService( $campaign_type_service, $campaign_status_service, $display_rules_service, $display_timing_service, $device_rules_service, $frequency_service, $visual_style_service, $schedule_service, $campaign_image_service, $image_framing_service );
 		$campaign_conflicts      = new CampaignConflictService( $campaign_repository, $display_rules_service, $device_rules_service, $schedule_service );
 		$campaign_save_service   = new CampaignSaveService( $campaign_repository, $campaign_validation, $campaign_conflicts );
-		$campaign_post_type      = new CampaignPostType( $campaign_type_service, $campaign_status_service, $display_rules_service, $display_timing_service, $device_rules_service, $frequency_service, $visual_style_service, $schedule_service, $campaign_image_service );
-		$campaign_renderer       = new CampaignRenderer( $campaign_type_service, $device_rules_service, $campaign_image_service, $visual_style_service );
+		$campaign_post_type      = new CampaignPostType( $campaign_type_service, $campaign_status_service, $display_rules_service, $display_timing_service, $device_rules_service, $frequency_service, $visual_style_service, $schedule_service, $campaign_image_service, $image_framing_service );
+		$campaign_renderer       = new CampaignRenderer( $campaign_type_service, $device_rules_service, $campaign_image_service, $visual_style_service, $image_framing_service );
 
 		$campaign_post_type->register_hooks();
 
@@ -99,7 +103,7 @@ final class Plugin {
 			$assets                = new Assets();
 			$welcome_page          = new Admin\WelcomePage();
 			$campaign_actions      = new CampaignActionService( $campaign_repository, $campaign_status_service, $campaign_conflicts );
-			$campaign_form_page    = new CampaignFormPage( $campaign_repository, $campaign_save_service, $campaign_preset_service, $campaign_type_service, $campaign_status_service, $display_rules_service, $display_timing_service, $device_rules_service, $frequency_service, $visual_style_service, $campaign_image_service, $campaign_renderer );
+			$campaign_form_page    = new CampaignFormPage( $campaign_repository, $campaign_save_service, $campaign_preset_service, $campaign_type_service, $campaign_status_service, $display_rules_service, $display_timing_service, $device_rules_service, $frequency_service, $visual_style_service, $campaign_image_service, $campaign_renderer, $image_framing_service );
 			$campaign_presets_page = new CampaignPresetsPage( $campaign_preset_service );
 			$campaigns_page        = new CampaignsPage( $campaign_repository, $campaign_type_service, $campaign_status_service, $device_rules_service, $schedule_service, $campaign_form_page, $campaign_presets_page, $campaign_renderer );
 			$admin_menu            = new AdminMenu( $welcome_page, $campaigns_page );
@@ -115,6 +119,28 @@ final class Plugin {
 
 			$frontend->register_hooks();
 			$preview->register_hooks();
+		}
+	}
+
+	/**
+	 * Load the bundled translation only when no official language pack exists.
+	 */
+	public function load_textdomain(): void {
+		if ( is_textdomain_loaded( 'bellepopups' ) ) {
+			return;
+		}
+
+		$locale            = determine_locale();
+		$catalog_basename  = 'bellepopups-' . $locale;
+		$external_basepath = WP_LANG_DIR . '/plugins/' . $catalog_basename;
+
+		if ( is_readable( $external_basepath . '.l10n.php' ) || is_readable( $external_basepath . '.mo' ) ) {
+			return;
+		}
+
+		$bundled_mo = BELLEPOPUPS_PATH . 'languages/' . $catalog_basename . '.mo';
+		if ( is_readable( $bundled_mo ) ) {
+			load_textdomain( 'bellepopups', $bundled_mo, $locale );
 		}
 	}
 }

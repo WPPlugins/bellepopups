@@ -1191,6 +1191,10 @@ html.bellepopups-editor-preview-document,
 /* Final canonical container-responsive contract shared by every render surface. */
 .bellepopups-campaign {
 	--bellepopups-available-height: calc(100dvh - 24px);
+	--bellepopups-campaign-image-frame-size: 44%;
+	--bellepopups-campaign-mobile-image-height: 160px;
+	--bellepopups-campaign-mobile-image-position-x: var(--bellepopups-campaign-image-position-x, 50%);
+	--bellepopups-campaign-mobile-image-position-y: var(--bellepopups-campaign-image-position-y, 50%);
 	container-name: bellepopups-campaign;
 	container-type: inline-size;
 }
@@ -1228,7 +1232,7 @@ html.bellepopups-editor-preview-document,
 
 .bellepopups-campaign--image-side .bellepopups-campaign__layout {
 	display: grid;
-	grid-template-columns: minmax(220px, 44%) minmax(0, 1fr);
+	grid-template-columns: minmax(220px, var(--bellepopups-campaign-image-frame-size, 44%)) minmax(0, 1fr);
 	align-items: stretch;
 	min-height: 0;
 	max-height: inherit;
@@ -1255,16 +1259,20 @@ html.bellepopups-editor-preview-document,
 @container bellepopups-campaign (max-width: 520px) {
 	.bellepopups-campaign--image-side .bellepopups-campaign__layout {
 		grid-template-columns: minmax(0, 1fr);
-		grid-template-rows: 160px minmax(0, 1fr);
+		grid-template-rows: var(--bellepopups-campaign-mobile-image-height, 160px) minmax(0, 1fr);
 	}
 
 	.bellepopups-campaign--modal.bellepopups-campaign--image-side .bellepopups-campaign__image,
 	.bellepopups-campaign--floating-banner.bellepopups-campaign--image-side .bellepopups-campaign__image,
 	.bellepopups-campaign--slide-in.bellepopups-campaign--image-side .bellepopups-campaign__image {
 		width: 100%;
-		height: 160px;
-		min-height: 160px;
+		height: var(--bellepopups-campaign-mobile-image-height, 160px);
+		min-height: var(--bellepopups-campaign-mobile-image-height, 160px);
 		border-radius: var(--bellepopups-campaign-border-radius, 12px) var(--bellepopups-campaign-border-radius, 12px) 0 0;
+	}
+
+	.bellepopups-campaign--image-side .bellepopups-campaign__image img {
+		object-position: var(--bellepopups-campaign-mobile-image-position-x, var(--bellepopups-campaign-image-position-x, 50%)) var(--bellepopups-campaign-mobile-image-position-y, var(--bellepopups-campaign-image-position-y, 50%));
 	}
 
 	.bellepopups-campaign--image-side .bellepopups-campaign__content,

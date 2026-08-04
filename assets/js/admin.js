@@ -45,7 +45,9 @@
 	var imageLayoutCompatibility = strings.imageLayouts || {};
 	var previewDeviceStorageKey = 'bellepopups_preview_device';
 	var previewWidthStorageKey = 'bellepopups_preview_width';
-	var previewWidths = [320, 360, 375, 390, 414];
+	var previewWidths = [320, 360, 375, 390, 430];
+	var defaultImageFrameSize = 44;
+	var defaultMobileImageHeight = 41;
 	var datepickerDismissalBound = false;
 
 	document.documentElement.classList.add('bellepopups-admin-ready');
@@ -60,6 +62,12 @@
 		}).replace(/%[sd]/g, function () {
 			return values.length ? String(values.shift()) : '';
 		}).replace(/%%/g, '%');
+	}
+
+	function notifyPersistedStateChange(form) {
+		if (form) {
+			form.dispatchEvent(new CustomEvent('bellepopups:persisted-state-change'));
+		}
 	}
 
 	function syncPageRuleField(select) {
@@ -265,7 +273,10 @@
 				updateLocationPickerConfirmedView(picker);
 				updateLocationPickerTempCount(picker);
 				if (picker.closest('.bellepopups-form')) {
-					syncFormExperience(picker.closest('.bellepopups-form'));
+					var form = picker.closest('.bellepopups-form');
+
+					syncFormExperience(form);
+					notifyPersistedStateChange(form);
 				}
 				chip.focus();
 			});
@@ -326,7 +337,12 @@
 		updateLocationPickerConfirmedView(picker);
 		updateLocationPickerTempCount(picker);
 		if (picker.closest('.bellepopups-form')) {
-			syncFormExperience(picker.closest('.bellepopups-form'));
+			var form = picker.closest('.bellepopups-form');
+
+			syncFormExperience(form);
+			if (shouldApply) {
+				notifyPersistedStateChange(form);
+			}
 		}
 		dialog.hidden = true;
 		if (backdrop) {
@@ -1109,6 +1125,95 @@
 		return value;
 	}
 
+	function normalizeBoundedInteger(value, fallback, minimum, maximum) {
+		var parsed = parseInt(value, 10);
+
+		if (!Number.isFinite(parsed)) {
+			parsed = fallback;
+		}
+
+		return Math.max(minimum, Math.min(maximum, parsed));
+	}
+
+	function syncFramingRange(range, output, fallback, minimum, maximum) {
+		var value = normalizeBoundedInteger(range ? range.value : fallback, fallback, minimum, maximum);
+		var text = value + ' %';
+
+		if (range) {
+			range.value = String(value);
+			range.setAttribute('aria-valuenow', String(value));
+			range.setAttribute('aria-valuetext', text);
+		}
+
+		if (output) {
+			output.textContent = text;
+		}
+
+		return value;
+	}
+
+	function mobileFramingIsCustom(form, key) {
+		var flag = form.querySelector('[data-bellepopups-mobile-image-custom="' + key + '"]');
+
+		return Boolean(flag && flag.value === '1');
+	}
+
+	function setMobileFramingCustom(form, key, customized) {
+		var flag = form.querySelector('[data-bellepopups-mobile-image-custom="' + key + '"]');
+
+		if (flag) {
+			flag.value = customized ? '1' : '0';
+		}
+	}
+
+	function updateMobileFramingStatus(form, customized) {
+		var status = form.querySelector('[data-bellepopups-mobile-framing-status]');
+
+		if (!status) {
+			return;
+		}
+
+		status.textContent = customized ? status.getAttribute('data-custom-text') || '' : status.getAttribute('data-inherited-text') || '';
+		status.classList.toggle('is-customized', customized);
+	}
+
+	function resolveImageFraming(form, desktopPositionX, desktopPositionY) {
+		var frameSizeRange = form.querySelector('[data-bellepopups-image-frame-size]');
+		var mobileHeightRange = form.querySelector('[data-bellepopups-mobile-image-height]');
+		var mobilePositionXRange = form.querySelector('[data-bellepopups-mobile-image-position-x]');
+		var mobilePositionYRange = form.querySelector('[data-bellepopups-mobile-image-position-y]');
+		var heightCustomized = mobileFramingIsCustom(form, 'height');
+		var positionXCustomized = mobileFramingIsCustom(form, 'position-x');
+		var positionYCustomized = mobileFramingIsCustom(form, 'position-y');
+		var frameSize = syncFramingRange(frameSizeRange, form.querySelector('[data-bellepopups-image-frame-size-value]'), defaultImageFrameSize, 30, 55);
+		var mobileHeight = syncFramingRange(mobileHeightRange, form.querySelector('[data-bellepopups-mobile-image-height-value]'), defaultMobileImageHeight, 38, 60);
+		var mobilePositionX;
+		var mobilePositionY;
+
+		if (!positionXCustomized && mobilePositionXRange) {
+			mobilePositionXRange.value = String(desktopPositionX);
+		}
+
+		if (!positionYCustomized && mobilePositionYRange) {
+			mobilePositionYRange.value = String(desktopPositionY);
+		}
+
+		mobilePositionX = syncFramingRange(mobilePositionXRange, form.querySelector('[data-bellepopups-mobile-image-position-x-value]'), desktopPositionX, 0, 100);
+		mobilePositionY = syncFramingRange(mobilePositionYRange, form.querySelector('[data-bellepopups-mobile-image-position-y-value]'), desktopPositionY, 0, 100);
+		updateMobileFramingStatus(form, heightCustomized || positionXCustomized || positionYCustomized);
+
+		return {
+			frameSize: frameSize,
+			mobileHeight: mobileHeight,
+			mobileHeightCss: heightCustomized ? 'clamp(120px, ' + mobileHeight + 'cqi, 260px)' : '160px',
+			mobilePositionX: positionXCustomized ? mobilePositionX : desktopPositionX,
+			mobilePositionY: positionYCustomized ? mobilePositionY : desktopPositionY,
+			heightCustomized: heightCustomized,
+			positionXCustomized: positionXCustomized,
+			positionYCustomized: positionYCustomized
+		};
+	}
+
 	function syncImageOverlayValue(form) {
 		var range = form.querySelector('[data-bellepopups-image-overlay]');
 		var output = form.querySelector('[data-bellepopups-image-overlay-value]');
@@ -1215,6 +1320,7 @@
 		var positionX = syncImageHorizontalPosition(form);
 		var positionY = syncImageVerticalPosition(form);
 		var overlay = syncImageOverlayValue(form);
+		var framing = resolveImageFraming(form, positionX, positionY);
 
 		return {
 			id: parseInt(imageId, 10) || 0,
@@ -1225,6 +1331,7 @@
 			position: percentToPosition(positionX),
 			positionX: positionX,
 			positionY: positionY,
+			framing: framing,
 			overlay: overlay,
 			overlayColor: normalizeHex(getValue(form, 'image_overlay_color', '#101010'), '#101010')
 		};
@@ -1398,7 +1505,7 @@
 			buttonRadius: normalizeButtonRadius(getValue(form, 'button_radius', 'soft')),
 			buttonRadiusLabel: getSelectLabel(form, 'button_radius', strings.button || 'Button'),
 			image: image,
-			imageLabel: getSelectLabel(form, 'image_layout', 'No image'),
+			imageLabel: getSelectLabel(form, 'image_layout', strings.noImage || 'No image'),
 			hasImage: hasImage,
 			displayLabel: getSelectLabel(form, 'display_scope', 'Whole website'),
 			triggerLabel: getTriggerLabel(form, trigger),
@@ -1444,11 +1551,15 @@
 		element.style.setProperty('--bellepopups-preview-accent-hover', state.accentHoverColor);
 		element.style.setProperty('--bellepopups-preview-button-text', state.buttonTextColor);
 		element.style.setProperty('--bellepopups-preview-close-color', state.closeColor);
-		element.style.setProperty('--bellepopups-preview-image', state.hasImage ? 'url(\"' + state.image.url + '\")' : 'none');
+		element.style.setProperty('--bellepopups-preview-image', state.hasImage ? 'url("' + state.image.url + '")' : 'none');
 		element.style.setProperty('--bellepopups-preview-overlay-color', state.image.overlayColor);
 		element.style.setProperty('--bellepopups-preview-overlay-opacity', String(state.image.overlay / 100));
 		element.style.setProperty('--bellepopups-preview-image-position-x', state.image.positionX + '%');
 		element.style.setProperty('--bellepopups-preview-image-position-y', state.image.positionY + '%');
+		element.style.setProperty('--bellepopups-preview-image-frame-size', state.image.framing.frameSize + '%');
+		element.style.setProperty('--bellepopups-preview-mobile-image-height', state.image.framing.mobileHeightCss);
+		element.style.setProperty('--bellepopups-preview-mobile-image-position-x', state.image.framing.mobilePositionX + '%');
+		element.style.setProperty('--bellepopups-preview-mobile-image-position-y', state.image.framing.mobilePositionY + '%');
 
 		var cornerRadius = getCornerRadius(state.cornerStyle);
 
@@ -1663,8 +1774,8 @@
 
 		host = frame.parentElement;
 		device = normalizePreviewDevice(frame.getAttribute('data-preview-device'));
-		viewportWidth = device === 'mobile' ? normalizePreviewWidth(frame.getAttribute('data-preview-width')) : 1280;
-		viewportHeight = device === 'mobile' ? 720 : 720;
+		viewportWidth = device === 'mobile' ? normalizePreviewWidth(frame.getAttribute('data-preview-width')) : (device === 'tablet' ? 768 : 1280);
+		viewportHeight = device === 'tablet' ? 1024 : 720;
 		availableWidth = Math.max(1, host.clientWidth);
 		availableHeight = Math.max(1, host.clientHeight);
 		scale = Math.min(1, availableWidth / viewportWidth, availableHeight / viewportHeight);
@@ -1740,6 +1851,10 @@
 		campaign.style.setProperty('--bellepopups-campaign-overlay-opacity', String(state.image.overlay / 100));
 		campaign.style.setProperty('--bellepopups-campaign-image-position-x', state.image.positionX + '%');
 		campaign.style.setProperty('--bellepopups-campaign-image-position-y', state.image.positionY + '%');
+		campaign.style.setProperty('--bellepopups-campaign-image-frame-size', state.image.framing.frameSize + '%');
+		campaign.style.setProperty('--bellepopups-campaign-mobile-image-height', state.image.framing.mobileHeightCss);
+		campaign.style.setProperty('--bellepopups-campaign-mobile-image-position-x', state.image.framing.mobilePositionX + '%');
+		campaign.style.setProperty('--bellepopups-campaign-mobile-image-position-y', state.image.framing.mobilePositionY + '%');
 		campaign.style.setProperty('--bellepopups-campaign-border-radius', getCornerRadius(state.cornerStyle));
 
 		if (state.typeClass === 'modal') {
@@ -1823,7 +1938,7 @@
 	}
 
 	function normalizePreviewDevice(device) {
-		return device === 'mobile' ? 'mobile' : 'desktop';
+		return device === 'mobile' || device === 'tablet' ? device : 'desktop';
 	}
 
 	function normalizePreviewWidth(width) {
@@ -1909,6 +2024,7 @@
 
 		preview.setAttribute('data-preview-device', normalizedDevice);
 		preview.classList.toggle('is-desktop-preview', normalizedDevice === 'desktop');
+		preview.classList.toggle('is-tablet-preview', normalizedDevice === 'tablet');
 		preview.classList.toggle('is-mobile-preview', normalizedDevice === 'mobile');
 		widthControl = preview.querySelector('[data-bellepopups-preview-width-control]');
 
@@ -1938,6 +2054,119 @@
 		if (shouldStore) {
 			storePreviewDevice(normalizedDevice);
 		}
+	}
+
+	function activateImageFramingTab(form, requestedContext, shouldFocus) {
+		var framing = form.querySelector('[data-bellepopups-image-framing]');
+		var context = requestedContext === 'mobile' ? 'mobile' : 'desktop';
+		var selectedTab = null;
+
+		if (!framing) {
+			return;
+		}
+
+		framing.querySelectorAll('[data-bellepopups-image-framing-tab]').forEach(function (tab) {
+			var selected = tab.getAttribute('data-bellepopups-image-framing-tab') === context;
+
+			tab.classList.toggle('is-active', selected);
+			tab.setAttribute('aria-selected', selected ? 'true' : 'false');
+			tab.setAttribute('tabindex', selected ? '0' : '-1');
+			if (selected) {
+				selectedTab = tab;
+			}
+		});
+
+		framing.querySelectorAll('[data-bellepopups-image-framing-panel]').forEach(function (panel) {
+			panel.hidden = panel.getAttribute('data-bellepopups-image-framing-panel') !== context;
+		});
+
+		setPreviewDevice(form.querySelector('[data-bellepopups-live-preview]'), context === 'mobile' ? 'mobile' : 'desktop', true);
+		if (shouldFocus && selectedTab) {
+			selectedTab.focus();
+		}
+	}
+
+	function bindImageFramingControls(form) {
+		var framing = form.querySelector('[data-bellepopups-image-framing]');
+
+		if (!framing || framing.getAttribute('data-bellepopups-image-framing-bound') === 'true') {
+			return;
+		}
+
+		framing.addEventListener('click', function (event) {
+			var tab = event.target && event.target.closest ? event.target.closest('[data-bellepopups-image-framing-tab]') : null;
+			var reset = event.target && event.target.closest ? event.target.closest('[data-bellepopups-reset-mobile-framing]') : null;
+
+			if (tab && framing.contains(tab)) {
+				event.preventDefault();
+				activateImageFramingTab(form, tab.getAttribute('data-bellepopups-image-framing-tab'), false);
+				return;
+			}
+
+			if (!reset || !framing.contains(reset)) {
+				return;
+			}
+
+			event.preventDefault();
+			setMobileFramingCustom(form, 'height', false);
+			setMobileFramingCustom(form, 'position-x', false);
+			setMobileFramingCustom(form, 'position-y', false);
+			var height = form.querySelector('[data-bellepopups-mobile-image-height]');
+			if (height) {
+				height.value = String(defaultMobileImageHeight);
+			}
+			syncFormExperience(form);
+			notifyPersistedStateChange(form);
+			if (height) {
+				height.focus();
+			}
+		});
+
+		framing.addEventListener('keydown', function (event) {
+			var tab = event.target && event.target.matches && event.target.matches('[data-bellepopups-image-framing-tab]') ? event.target : null;
+			var tabs = Array.prototype.slice.call(framing.querySelectorAll('[data-bellepopups-image-framing-tab]'));
+			var currentIndex = tabs.indexOf(tab);
+			var nextIndex = currentIndex;
+
+			if (!tab || currentIndex < 0) {
+				return;
+			}
+
+			if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+				nextIndex = (currentIndex + 1) % tabs.length;
+			} else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+				nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
+			} else if (event.key === 'Home') {
+				nextIndex = 0;
+			} else if (event.key === 'End') {
+				nextIndex = tabs.length - 1;
+			} else {
+				return;
+			}
+
+			event.preventDefault();
+			activateImageFramingTab(form, tabs[nextIndex].getAttribute('data-bellepopups-image-framing-tab'), true);
+		});
+
+		framing.addEventListener('input', function (event) {
+			var target = event.target;
+			var key = '';
+
+			if (target && target.matches('[data-bellepopups-mobile-image-height]')) {
+				key = 'height';
+			} else if (target && target.matches('[data-bellepopups-mobile-image-position-x]')) {
+				key = 'position-x';
+			} else if (target && target.matches('[data-bellepopups-mobile-image-position-y]')) {
+				key = 'position-y';
+			}
+
+			if (key) {
+				setMobileFramingCustom(form, key, true);
+				syncFormExperience(form);
+			}
+		}, true);
+
+		framing.setAttribute('data-bellepopups-image-framing-bound', 'true');
 	}
 
 	function bindPreviewDeviceSelector(form) {
@@ -1979,7 +2208,8 @@
 		});
 
 		setPreviewWidth(preview, getStoredPreviewWidth(), false);
-		setPreviewDevice(preview, getStoredPreviewDevice(), false);
+		var selectedFramingTab = form.querySelector('[data-bellepopups-image-framing-tab][aria-selected="true"]');
+		setPreviewDevice(preview, selectedFramingTab ? selectedFramingTab.getAttribute('data-bellepopups-image-framing-tab') : getStoredPreviewDevice(), false);
 		preview.setAttribute('data-bellepopups-preview-device-bound', 'true');
 	}
 
@@ -1989,7 +2219,7 @@
 			type: state.typeLabel,
 			status: state.statusLabel,
 			format: state.formatLabel,
-			image: state.hasImage ? state.imageLabel : 'No image',
+			image: state.hasImage ? state.imageLabel : strings.noImage || 'No image',
 			button: getButtonSummary(state),
 			device: state.deviceLabel,
 			display: getLocationSummary(form, state.displayLabel),
@@ -2169,6 +2399,7 @@
 
 	function getPreviewStateFromData(data) {
 		var image = data && data.image ? data.image : {};
+		var rawImage = image;
 		var typeClass = normalizeFromList(toTypeClass(data && data.type), typeClasses, 'modal');
 		var imageLayout = getEffectiveImageLayout(typeClass, image.layout || 'none');
 		var format = 'auto';
@@ -2181,13 +2412,27 @@
 			format = 'vertical';
 		}
 
+		var desktopPositionX = normalizeImagePositionX(rawImage.positionX, rawImage.position);
+		var desktopPositionY = normalizePercent(rawImage.positionY, 50);
+		var mobileHeightCustomized = rawImage.mobileHeight !== null && rawImage.mobileHeight !== undefined && String(rawImage.mobileHeight).trim() !== '';
+		var mobilePositionXCustomized = rawImage.mobilePositionX !== null && rawImage.mobilePositionX !== undefined && String(rawImage.mobilePositionX).trim() !== '';
+		var mobilePositionYCustomized = rawImage.mobilePositionY !== null && rawImage.mobilePositionY !== undefined && String(rawImage.mobilePositionY).trim() !== '';
+		var mobileHeight = normalizeBoundedInteger(rawImage.mobileHeight, defaultMobileImageHeight, 38, 60);
+
 		image = {
 			id: parseInt(image.id, 10) || 0,
 			url: typeof image.url === 'string' ? image.url : '',
 			alt: typeof image.alt === 'string' ? image.alt : '',
 			layout: imageLayout,
-			positionX: normalizeImagePositionX(image.positionX, image.position),
-			positionY: normalizePercent(image.positionY, 50),
+			positionX: desktopPositionX,
+			positionY: desktopPositionY,
+			framing: {
+				frameSize: normalizeBoundedInteger(rawImage.frameSize, defaultImageFrameSize, 30, 55),
+				mobileHeight: mobileHeight,
+				mobileHeightCss: mobileHeightCustomized ? 'clamp(120px, ' + mobileHeight + 'cqi, 260px)' : '160px',
+				mobilePositionX: mobilePositionXCustomized ? normalizePercent(rawImage.mobilePositionX, desktopPositionX) : desktopPositionX,
+				mobilePositionY: mobilePositionYCustomized ? normalizePercent(rawImage.mobilePositionY, desktopPositionY) : desktopPositionY
+			},
 			overlay: Math.max(0, Math.min(80, parseInt(image.overlay, 10) || 0)),
 			overlayColor: normalizeHex(image.overlayColor || '#101010', '#101010')
 		};
@@ -2289,6 +2534,7 @@
 		select.textContent = hasImage ? strings.changeImage || 'Change image' : strings.selectImage || 'Select image';
 		remove.hidden = !hasImage;
 		syncFormExperience(form);
+		notifyPersistedStateChange(form);
 	}
 
 	function getAttachmentData(attachment) {
@@ -2800,6 +3046,207 @@
 		});
 	}
 
+	function serializeGlobalSaveState(form) {
+		var ignored = [
+			'action',
+			'bellepopups_action',
+			'bellepopups_save_campaign_nonce',
+			'campaign_id',
+			'global_save_token',
+			'save_intent',
+			'status',
+			'_wp_http_referer'
+		];
+		var values = {};
+
+		new FormData(form).forEach(function (value, key) {
+			if (ignored.indexOf(key) !== -1) {
+				return;
+			}
+
+			if (!values[key]) {
+				values[key] = [];
+			}
+
+			values[key].push(value && typeof value === 'object' && 'name' in value ? value.name : String(value));
+		});
+
+		Object.keys(values).forEach(function (key) {
+			values[key].sort();
+		});
+
+		return JSON.stringify(Object.keys(values).sort().map(function (key) {
+			return [key, values[key]];
+		}));
+	}
+
+	function getCampaignStatusValue(form) {
+		var status = form.querySelector('[name="status"]');
+
+		return status ? status.value : '';
+	}
+
+	function getPositiveCampaignId(value) {
+		var parsed = Number(value);
+
+		return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : 0;
+	}
+
+	function replaceCampaignEditUrl(editUrl) {
+		var currentUrl;
+		var nextUrl;
+
+		if (!editUrl || !window.history || !window.history.replaceState) {
+			return;
+		}
+
+		try {
+			currentUrl = new URL(window.location.href);
+			nextUrl = new URL(editUrl, currentUrl);
+			currentUrl.searchParams.forEach(function (value, key) {
+				if (!nextUrl.searchParams.has(key)) {
+					nextUrl.searchParams.append(key, value);
+				}
+			});
+			window.history.replaceState(window.history.state, '', nextUrl.href);
+		} catch (error) {
+			// Keep the saved campaign ID even if an invalid URL cannot be applied.
+		}
+	}
+
+	function bindGlobalSave(form) {
+		var actions = form.querySelector('[data-bellepopups-editor-actions]');
+		var saveButton = form.querySelector('[data-bellepopups-global-save]');
+		var saveLabel = form.querySelector('[data-bellepopups-global-save-label]');
+		var status = form.querySelector('[data-bellepopups-save-status]');
+		var campaignId = form.querySelector('[name="campaign_id"]');
+		var baseline = '';
+		var baselineStatus = '';
+		var saving = false;
+
+		if (!actions || !saveButton || !saveLabel || !campaignId) {
+			return;
+		}
+
+		function isExistingCampaign() {
+			return parseInt(campaignId.value || '0', 10) > 0;
+		}
+
+		function setStatus(message, type) {
+			if (!status) {
+				return;
+			}
+
+			status.textContent = message || '';
+			status.classList.toggle('is-success', type === 'success');
+			status.classList.toggle('is-error', type === 'error');
+		}
+
+		function hasGlobalChanges() {
+			return serializeGlobalSaveState(form) !== baseline;
+		}
+
+		function hasAnyUnsavedChanges() {
+			return hasGlobalChanges() || getCampaignStatusValue(form) !== baselineStatus;
+		}
+
+		function updateState() {
+			var dirty = hasGlobalChanges();
+
+			saveButton.disabled = saving || !dirty;
+			saveButton.setAttribute('aria-disabled', saveButton.disabled ? 'true' : 'false');
+			form.setAttribute('data-bellepopups-dirty', hasAnyUnsavedChanges() ? 'true' : 'false');
+			if (!saving) {
+				saveLabel.textContent = isExistingCampaign() ? strings.saveChanges || 'Save changes' : strings.saveDraft || 'Save draft';
+			}
+		}
+
+		function save() {
+			var payload;
+			var intent;
+			var submittedSnapshot;
+			var submittedCampaignId;
+
+			if (saving || !hasGlobalChanges()) {
+				return;
+			}
+
+			saving = true;
+			actions.setAttribute('aria-busy', 'true');
+			saveButton.disabled = true;
+			saveLabel.textContent = strings.saving || 'Saving...';
+			setStatus('', '');
+			submittedSnapshot = serializeGlobalSaveState(form);
+			submittedCampaignId = getPositiveCampaignId(campaignId.value);
+			payload = new FormData(form);
+			intent = isExistingCampaign() ? 'save_changes' : 'save_draft';
+			payload.delete('bellepopups_action');
+			payload.set('action', 'bellepopups_save_campaign');
+			payload.set('save_intent', intent);
+
+			window.fetch(strings.ajaxUrl || window.ajaxurl || '', {
+				method: 'POST',
+				credentials: 'same-origin',
+				body: payload
+			}).then(function (response) {
+				return response.json().catch(function () {
+					return null;
+				});
+			}).then(function (result) {
+				var data = result && result.data ? result.data : {};
+				var savedCampaignId;
+
+				if (!result || !result.success) {
+					throw new Error(data.message || strings.saveError || 'The campaign could not be saved. Please try again.');
+				}
+
+				savedCampaignId = getPositiveCampaignId(data.campaign_id);
+				if (!savedCampaignId || (submittedCampaignId && savedCampaignId !== submittedCampaignId)) {
+					throw new Error(strings.saveError || 'The campaign could not be saved. Please try again.');
+				}
+
+				if (!submittedCampaignId) {
+					campaignId.value = String(savedCampaignId);
+					replaceCampaignEditUrl(data.edit_url);
+				}
+
+				baseline = submittedSnapshot;
+				baselineStatus = data.status !== undefined ? String(data.status) : baselineStatus;
+				setStatus(data.message || (intent === 'save_draft' ? strings.draftSaved || 'Draft saved.' : strings.changesSaved || 'Changes saved.'), 'success');
+			}).catch(function (error) {
+				setStatus(error && error.message ? error.message : strings.saveError || 'The campaign could not be saved. Please try again.', 'error');
+			}).then(function () {
+				saving = false;
+				actions.setAttribute('aria-busy', 'false');
+				updateState();
+			});
+		}
+
+		baseline = serializeGlobalSaveState(form);
+		baselineStatus = getCampaignStatusValue(form);
+		updateState();
+
+		form.addEventListener('input', updateState);
+		form.addEventListener('change', updateState);
+		form.addEventListener('bellepopups:persisted-state-change', updateState);
+		saveButton.addEventListener('click', save);
+
+		document.addEventListener('keydown', function (event) {
+			if ((event.ctrlKey || event.metaKey) && String(event.key).toLowerCase() === 's') {
+				event.preventDefault();
+				save();
+			}
+		});
+
+		window.addEventListener('beforeunload', function (event) {
+			if (!form.bellepopupsFinalSubmitting && hasAnyUnsavedChanges()) {
+				event.preventDefault();
+				event.returnValue = strings.unsavedChanges || 'You have unsaved campaign changes.';
+				return event.returnValue;
+			}
+		});
+	}
+
 	document.querySelectorAll('[data-bellepopups-display-scope]').forEach(function (select) {
 		syncPageRuleField(select);
 		select.addEventListener('change', function () {
@@ -2856,6 +3303,10 @@
 			'[name="image_layout"]',
 			'[name="image_position_x"]',
 			'[name="image_position_y"]',
+			'[name="image_frame_size"]',
+			'[name="mobile_image_height"]',
+			'[name="mobile_image_position_x"]',
+			'[name="mobile_image_position_y"]',
 			'[name="image_overlay"]',
 			'[name="image_overlay_color"]',
 			'[name="display_scope"]',
@@ -2871,12 +3322,14 @@
 			'[name="device_scope"]'
 		].join(', '));
 		var testButton = form.querySelector('[data-bellepopups-test-trigger]');
+		var globalPreviewButton = form.querySelector('[data-bellepopups-global-preview-trigger]');
 		var testRoot = document.querySelector('[data-bellepopups-test-preview]');
 		var mobilePreviewButton = document.querySelector('[data-bellepopups-mobile-preview-trigger]');
 
 		bindImagePicker(form);
 		bindImageLayoutCompatibility(form);
 		bindImageDependentControls(form);
+		bindImageFramingControls(form);
 		bindCtaSuggestions(form);
 		bindColorControls(form);
 		bindDatepickers(form);
@@ -2886,6 +3339,7 @@
 		bindStepValidation(form);
 		syncButtonEnabledState(form);
 		syncFormExperience(form);
+		bindGlobalSave(form);
 
 		liveInputs.forEach(function (input) {
 			input.addEventListener('input', function () {
@@ -2900,6 +3354,13 @@
 			testButton.addEventListener('click', function () {
 				closeOpenOverlays('preview');
 				openTestPreview(form, testButton);
+			});
+		}
+
+		if (globalPreviewButton) {
+			globalPreviewButton.addEventListener('click', function () {
+				closeOpenOverlays('preview');
+				openTestPreview(form, globalPreviewButton);
 			});
 		}
 
@@ -2928,6 +3389,7 @@
 
 			syncButtonEnabledState(form);
 			syncCampaignFormatField(form);
+			form.bellepopupsFinalSubmitting = true;
 		});
 	});
 

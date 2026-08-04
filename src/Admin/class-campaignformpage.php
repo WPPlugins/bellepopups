@@ -20,6 +20,7 @@ use BellePopups\Service\DisplayRulesService;
 use BellePopups\Service\DisplayTimingService;
 use BellePopups\Service\DeviceRulesService;
 use BellePopups\Service\FrequencyService;
+use BellePopups\Service\ImageFramingService;
 use BellePopups\Service\ScheduleService;
 use BellePopups\Service\VisualStyleService;
 use BellePopups\Support\Capabilities;
@@ -122,6 +123,13 @@ final class CampaignFormPage {
 	private CampaignImageService $campaign_image_service;
 
 	/**
+	 * Shared responsive image framing.
+	 *
+	 * @var ImageFramingService
+	 */
+	private ImageFramingService $image_framing_service;
+
+	/**
 	 * Shared campaign renderer.
 	 *
 	 * @var CampaignRenderer
@@ -150,8 +158,9 @@ final class CampaignFormPage {
 	 * @param VisualStyleService    $visual_style_service Visual style service.
 	 * @param CampaignImageService  $campaign_image_service Campaign image service.
 	 * @param CampaignRenderer      $campaign_renderer Shared campaign renderer.
+	 * @param ImageFramingService   $image_framing_service Shared responsive image framing.
 	 */
-	public function __construct( CampaignRepository $repository, CampaignSaveService $save_service, CampaignPresetService $preset_service, CampaignTypeService $type_service, CampaignStatusService $status_service, DisplayRulesService $display_rules_service, DisplayTimingService $display_timing_service, DeviceRulesService $device_rules_service, FrequencyService $frequency_service, VisualStyleService $visual_style_service, CampaignImageService $campaign_image_service, CampaignRenderer $campaign_renderer ) {
+	public function __construct( CampaignRepository $repository, CampaignSaveService $save_service, CampaignPresetService $preset_service, CampaignTypeService $type_service, CampaignStatusService $status_service, DisplayRulesService $display_rules_service, DisplayTimingService $display_timing_service, DeviceRulesService $device_rules_service, FrequencyService $frequency_service, VisualStyleService $visual_style_service, CampaignImageService $campaign_image_service, CampaignRenderer $campaign_renderer, ImageFramingService $image_framing_service ) {
 		$this->repository             = $repository;
 		$this->save_service           = $save_service;
 		$this->preset_service         = $preset_service;
@@ -164,6 +173,7 @@ final class CampaignFormPage {
 		$this->visual_style_service   = $visual_style_service;
 		$this->campaign_image_service = $campaign_image_service;
 		$this->campaign_renderer      = $campaign_renderer;
+		$this->image_framing_service  = $image_framing_service;
 		$this->color_control          = new ColorControl();
 	}
 
@@ -172,6 +182,101 @@ final class CampaignFormPage {
 	 */
 	public function register_hooks(): void {
 		add_action( 'admin_init', array( $this, 'handle_save' ) );
+		add_action( 'wp_ajax_bellepopups_save_campaign', array( $this, 'handle_global_save' ) );
+	}
+
+	/**
+	 * Save the complete editor form without changing campaign status.
+	 */
+	public function handle_global_save(): void {
+		if ( ! current_user_can( Capabilities::manage_plugin() ) ) {
+			wp_send_json_error( array( 'message' => __( 'You do not have permission to save campaigns.', 'bellepopups' ) ), 403 );
+		}
+
+		$nonce = filter_input( INPUT_POST, Nonce::FIELD_SAVE_CAMPAIGN, FILTER_SANITIZE_FULL_SPECIAL_CHARS );
+
+		if ( ! is_string( $nonce ) || ! wp_verify_nonce( $nonce, Nonce::ACTION_SAVE_CAMPAIGN ) ) {
+			wp_send_json_error( array( 'message' => __( 'The session has expired. Reload the page and try again.', 'bellepopups' ) ), 403 );
+		}
+
+		$intent          = sanitize_key( (string) filter_input( INPUT_POST, 'save_intent', FILTER_SANITIZE_FULL_SPECIAL_CHARS ) );
+		$campaign_id_raw = filter_input( INPUT_POST, 'campaign_id', FILTER_VALIDATE_INT, array( 'options' => array( 'min_range' => 0 ) ) );
+		$allowed         = array( CampaignSaveService::INTENT_SAVE_DRAFT, CampaignSaveService::INTENT_SAVE_CHANGES );
+
+		if ( ! in_array( $intent, $allowed, true ) ) {
+			wp_send_json_error( array( 'message' => __( 'The requested save action is not valid.', 'bellepopups' ) ), 400 );
+		}
+
+		if ( ! is_int( $campaign_id_raw ) ) {
+			wp_send_json_error( array( 'message' => __( 'The campaign identifier is not valid.', 'bellepopups' ) ), 400 );
+		}
+
+		$campaign_id = $campaign_id_raw;
+
+		if ( CampaignSaveService::INTENT_SAVE_DRAFT === $intent && $campaign_id > 0 ) {
+			wp_send_json_error( array( 'message' => __( 'This campaign already exists. Save its changes instead.', 'bellepopups' ) ), 400 );
+		}
+
+		if ( CampaignSaveService::INTENT_SAVE_CHANGES === $intent && $campaign_id < 1 ) {
+			wp_send_json_error( array( 'message' => __( 'The campaign you are trying to update no longer exists.', 'bellepopups' ) ), 404 );
+		}
+
+		$request_key    = '';
+		$request_option = '';
+		if ( CampaignSaveService::INTENT_SAVE_DRAFT === $intent ) {
+			$save_token = sanitize_text_field( wp_unslash( (string) filter_input( INPUT_POST, 'global_save_token', FILTER_UNSAFE_RAW ) ) );
+
+			if ( ! preg_match( '/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D', $save_token ) ) {
+				wp_send_json_error( array( 'message' => __( 'The draft save request is not valid. Reload the page and try again.', 'bellepopups' ) ), 400 );
+			}
+
+			$request_key    = 'bellepopups_global_save_' . md5( (string) get_current_user_id() . '|' . $save_token );
+			$request_option = '_bellepopups_global_save_lock_' . md5( $request_key );
+			$existing_id    = absint( get_transient( $request_key ) );
+			if ( $existing_id > 0 ) {
+				$existing_campaign = $this->repository->find( $existing_id );
+
+				if ( $existing_campaign ) {
+					$this->send_global_save_success( $existing_id, $existing_campaign->get_status(), true );
+				}
+			}
+
+			if ( ! add_option( $request_option, 0, '', false ) ) {
+				$existing_id       = absint( get_transient( $request_key ) );
+				$existing_campaign = $existing_id > 0 ? $this->repository->find( $existing_id ) : null;
+
+				if ( $existing_campaign ) {
+					$this->send_global_save_success( $existing_id, $existing_campaign->get_status(), true );
+				}
+
+				wp_send_json_error( array( 'message' => __( 'A save for this draft is already in progress.', 'bellepopups' ) ), 409 );
+			}
+		}
+
+		$result = $this->save_service->save( $campaign_id, $_POST, $intent );
+
+		if ( ! $result['success'] ) {
+			if ( '' !== $request_option ) {
+				delete_option( $request_option );
+			}
+
+			wp_send_json_error(
+				array(
+					'message' => $result['errors'][0] ?? __( 'The campaign could not be saved. Please try again.', 'bellepopups' ),
+					'errors'  => $result['errors'],
+				),
+				400
+			);
+		}
+
+		$is_new = CampaignSaveService::INTENT_SAVE_DRAFT === $intent;
+
+		if ( '' !== $request_option ) {
+			set_transient( $request_key, $result['campaign_id'], DAY_IN_SECONDS );
+			delete_option( $request_option );
+		}
+
+		$this->send_global_save_success( $result['campaign_id'], $result['data']['status'], $is_new );
 	}
 
 	/**
@@ -232,36 +337,46 @@ final class CampaignFormPage {
 			return;
 		}
 
-		$flash                    = $this->get_flash();
-		$errors                   = isset( $flash['errors'] ) && is_array( $flash['errors'] ) ? $flash['errors'] : array();
-		$preset_id                = ! $is_edit ? sanitize_key( (string) filter_input( INPUT_GET, 'preset', FILTER_SANITIZE_FULL_SPECIAL_CHARS ) ) : '';
-		$has_preset               = '' !== $preset_id && $this->preset_service->exists( $preset_id );
-		$data                     = isset( $flash['data'] ) && is_array( $flash['data'] ) ? $flash['data'] : $this->get_campaign_data( $campaign, $preset_id );
-		$display_scopes           = $this->display_rules_service->get_scopes();
-		$display_scope            = $this->display_rules_service->normalize_scope( $data['display_scope'] );
-		$selected_location_ids    = $this->display_rules_service->sanitize_page_ids( $data['page_ids'] );
-		$location_groups          = $this->display_rules_service->get_location_groups( $selected_location_ids );
-		$timing_triggers          = $this->display_timing_service->get_triggers();
-		$trigger_type             = $this->display_timing_service->normalize_trigger( $data['trigger_type'] );
-		$frequency_types          = $this->frequency_service->get_types();
-		$frequency_type           = $this->frequency_service->normalize_type( $data['frequency_type'] );
-		$image_layouts            = $this->campaign_image_service->get_layouts();
-		$image_layout_matrix      = $this->campaign_image_service->get_layout_compatibility_matrix();
-		$campaign_formats         = $this->visual_style_service->get_campaign_formats();
-		$button_radii             = $this->visual_style_service->get_button_radii();
-		$preview_type             = $this->type_service->normalize( $data['type'] );
-		$preview_corners          = $this->visual_style_service->normalize_corner_style( $data['corner_style'] );
-		$preview_corner_radius    = $this->visual_style_service->get_corner_radius( $preview_corners );
-		$data['campaign_format']  = VisualStyleService::DEFAULT_CAMPAIGN_FORMAT;
-		$preview_format           = VisualStyleService::DEFAULT_CAMPAIGN_FORMAT;
-		$preview_button_radius    = $this->visual_style_service->normalize_button_radius( $data['button_radius'] );
-		$preview_image            = $this->campaign_image_service->get_image_data( (int) $data['image_id'] );
-		$preview_image_layout     = $this->campaign_image_service->normalize_layout_for_type( $data['image_layout'], $preview_type );
-		$preview_supports_side    = in_array( 'side', $image_layout_matrix[ $preview_type ]['allowed'] ?? array(), true );
-		$preview_image_position_x = $this->campaign_image_service->normalize_position_x( $data['image_position_x'] );
-		$preview_image_position_y = $this->campaign_image_service->normalize_position_y( $data['image_position_y'] );
-		$preview_image_overlay    = $this->campaign_image_service->normalize_overlay( $data['image_overlay'] );
-		$preview_style            = sprintf(
+		$flash                     = $this->get_flash();
+		$errors                    = isset( $flash['errors'] ) && is_array( $flash['errors'] ) ? $flash['errors'] : array();
+		$preset_id                 = ! $is_edit ? sanitize_key( (string) filter_input( INPUT_GET, 'preset', FILTER_SANITIZE_FULL_SPECIAL_CHARS ) ) : '';
+		$has_preset                = '' !== $preset_id && $this->preset_service->exists( $preset_id );
+		$data                      = isset( $flash['data'] ) && is_array( $flash['data'] ) ? $flash['data'] : $this->get_campaign_data( $campaign, $preset_id );
+		$display_scopes            = $this->display_rules_service->get_scopes();
+		$display_scope             = $this->display_rules_service->normalize_scope( $data['display_scope'] );
+		$selected_location_ids     = $this->display_rules_service->sanitize_page_ids( $data['page_ids'] );
+		$location_groups           = $this->display_rules_service->get_location_groups( $selected_location_ids );
+		$timing_triggers           = $this->display_timing_service->get_triggers();
+		$trigger_type              = $this->display_timing_service->normalize_trigger( $data['trigger_type'] );
+		$frequency_types           = $this->frequency_service->get_types();
+		$frequency_type            = $this->frequency_service->normalize_type( $data['frequency_type'] );
+		$image_layouts             = $this->campaign_image_service->get_layouts();
+		$image_layout_matrix       = $this->campaign_image_service->get_layout_compatibility_matrix();
+		$campaign_formats          = $this->visual_style_service->get_campaign_formats();
+		$button_radii              = $this->visual_style_service->get_button_radii();
+		$preview_type              = $this->type_service->normalize( $data['type'] );
+		$preview_corners           = $this->visual_style_service->normalize_corner_style( $data['corner_style'] );
+		$preview_corner_radius     = $this->visual_style_service->get_corner_radius( $preview_corners );
+		$data['campaign_format']   = VisualStyleService::DEFAULT_CAMPAIGN_FORMAT;
+		$preview_format            = VisualStyleService::DEFAULT_CAMPAIGN_FORMAT;
+		$preview_button_radius     = $this->visual_style_service->normalize_button_radius( $data['button_radius'] );
+		$preview_image             = $this->campaign_image_service->get_image_data( (int) $data['image_id'] );
+		$preview_image_layout      = $this->campaign_image_service->normalize_layout_for_type( $data['image_layout'], $preview_type );
+		$preview_supports_side     = in_array( 'side', $image_layout_matrix[ $preview_type ]['allowed'] ?? array(), true );
+		$preview_image_position_x  = $this->campaign_image_service->normalize_position_x( $data['image_position_x'] );
+		$preview_image_position_y  = $this->campaign_image_service->normalize_position_y( $data['image_position_y'] );
+		$preview_image_overlay     = $this->campaign_image_service->normalize_overlay( $data['image_overlay'] );
+		$preview_campaign          = $this->create_preview_campaign( $campaign_id, $data );
+		$preview_framing           = $this->image_framing_service->resolve_image_framing( $preview_campaign, CampaignRenderContext::editor( 320 ) );
+		$mobile_height_custom      = null !== $preview_campaign->get_mobile_image_height();
+		$mobile_position_x_custom  = null !== $preview_campaign->get_mobile_image_position_x();
+		$mobile_position_y_custom  = null !== $preview_campaign->get_mobile_image_position_y();
+		$mobile_framing_customized = $mobile_height_custom || $mobile_position_x_custom || $mobile_position_y_custom;
+		$preview_image_frame_size  = $preview_framing['desktop']['frame_size'];
+		$preview_mobile_height     = $preview_framing['mobile']['height'] ?? ImageFramingService::DEFAULT_MOBILE_HEIGHT;
+		$preview_mobile_position_x = $preview_framing['mobile']['position_x'];
+		$preview_mobile_position_y = $preview_framing['mobile']['position_y'];
+		$preview_style             = sprintf(
 			'--bellepopups-preview-bg: %1$s; --bellepopups-preview-text: %2$s; --bellepopups-preview-accent: %3$s; --bellepopups-preview-accent-hover: %12$s; --bellepopups-preview-button-text: %4$s; --bellepopups-preview-close-color: %5$s; --bellepopups-preview-image: url(%6$s); --bellepopups-preview-overlay-color: %7$s; --bellepopups-preview-overlay-opacity: %8$s; --bellepopups-preview-image-position-x: %9$s%%; --bellepopups-preview-image-position-y: %10$s%%; --bellepopups-preview-border-radius: %11$s;',
 			esc_attr( $this->visual_style_service->normalize_bg_color( $data['bg_color'] ) ),
 			esc_attr( $this->visual_style_service->normalize_text_color( $data['text_color'] ) ),
@@ -276,9 +391,11 @@ final class CampaignFormPage {
 			esc_attr( $preview_corner_radius ),
 			esc_attr( $this->visual_style_service->derive_hover_color( $data['accent_color'] ) )
 		);
-		$preview_campaign         = $this->create_preview_campaign( $campaign_id, $data );
-		$preview_markup           = $this->campaign_renderer->render_surface( $preview_campaign, CampaignRenderContext::editor( 320 ) );
-		$preview_markup_encoded   = base64_encode( $preview_markup ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- Safe transport through an escaped data attribute.
+		foreach ( $preview_framing['tokens'] as $token => $value ) {
+			$preview_style .= sprintf( ' %s: %s;', $token, $value );
+		}
+		$preview_markup         = $this->campaign_renderer->render_surface( $preview_campaign, CampaignRenderContext::editor( 320 ) );
+		$preview_markup_encoded = base64_encode( $preview_markup ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- Safe transport through an escaped data attribute.
 		?>
 		<div class="wrap bellepopups-admin bellepopups-admin--form">
 			<h1 class="screen-reader-text">
@@ -318,6 +435,17 @@ final class CampaignFormPage {
 				<?php Nonce::render( Nonce::ACTION_SAVE_CAMPAIGN, Nonce::FIELD_SAVE_CAMPAIGN ); ?>
 				<input type="hidden" name="bellepopups_action" value="save_campaign" />
 				<input type="hidden" name="campaign_id" value="<?php echo esc_attr( (string) $campaign_id ); ?>" />
+				<input type="hidden" name="global_save_token" value="<?php echo esc_attr( wp_generate_uuid4() ); ?>" />
+
+				<div class="bellepopups-editor-actions" data-bellepopups-editor-actions aria-busy="false">
+					<span class="bellepopups-editor-actions__status" data-bellepopups-save-status role="status" aria-live="polite"></span>
+					<button type="button" class="button bellepopups-button-secondary bellepopups-editor-actions__preview" data-bellepopups-global-preview-trigger aria-controls="bellepopups-test-preview" aria-expanded="false" aria-haspopup="dialog">
+						<?php echo esc_html__( 'Preview', 'bellepopups' ); ?>
+					</button>
+					<button type="button" class="button button-primary bellepopups-button-primary bellepopups-editor-actions__save" data-bellepopups-global-save disabled aria-disabled="true">
+						<span data-bellepopups-global-save-label><?php echo esc_html( $is_edit ? __( 'Save changes', 'bellepopups' ) : __( 'Save draft', 'bellepopups' ) ); ?></span>
+					</button>
+				</div>
 
 				<div class="bellepopups-form-layout bellepopups-editor-layout">
 					<nav class="bellepopups-editor-tabs" aria-label="<?php echo esc_attr__( 'Campaign editor sections', 'bellepopups' ); ?>" role="tablist" data-bellepopups-editor-tabs>
@@ -536,32 +664,88 @@ final class CampaignFormPage {
 								<?php endif; ?>><?php echo esc_html__( 'On narrow screens, side images automatically move above the content to keep the text readable. The selected side position is preserved on tablets and desktops.', 'bellepopups' ); ?></p>
 							</fieldset>
 
-							<div class="bellepopups-form-grid bellepopups-form-grid--image-controls">
-								<div class="bellepopups-field bellepopups-field--range bellepopups-field--image-position-x">
-									<div class="bellepopups-range-heading">
-										<label for="bellepopups-image-position-x"><?php echo esc_html__( 'Horizontal image position', 'bellepopups' ); ?></label>
-										<span class="bellepopups-range-value" data-bellepopups-image-position-x-value><?php echo esc_html( (string) $preview_image_position_x ); ?> %</span>
-									</div>
-									<input id="bellepopups-image-position-x" type="range" name="image_position_x" value="<?php echo esc_attr( (string) $preview_image_position_x ); ?>" min="0" max="100" step="1" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?php echo esc_attr( (string) $preview_image_position_x ); ?>" aria-valuetext="<?php echo esc_attr( sprintf( '%d %%', $preview_image_position_x ) ); ?>" data-bellepopups-image-position-x />
-									<div class="bellepopups-range-labels" aria-hidden="true">
-										<span><?php echo esc_html__( 'Left', 'bellepopups' ); ?></span>
-										<span><?php echo esc_html__( 'Center', 'bellepopups' ); ?></span>
-										<span><?php echo esc_html__( 'Right', 'bellepopups' ); ?></span>
+							<section class="bellepopups-image-framing" aria-labelledby="bellepopups-image-framing-title" data-bellepopups-image-framing>
+								<h3 id="bellepopups-image-framing-title"><?php echo esc_html__( 'Image framing', 'bellepopups' ); ?></h3>
+								<div class="bellepopups-image-framing__tabs" role="tablist" aria-label="<?php echo esc_attr__( 'Image framing', 'bellepopups' ); ?>">
+									<button id="bellepopups-image-framing-tab-desktop" class="bellepopups-image-framing__tab is-active" type="button" role="tab" aria-selected="true" aria-controls="bellepopups-image-framing-panel-desktop" tabindex="0" data-bellepopups-image-framing-tab="desktop">
+										<?php echo esc_html__( 'Desktop and tablet', 'bellepopups' ); ?>
+									</button>
+									<button id="bellepopups-image-framing-tab-mobile" class="bellepopups-image-framing__tab" type="button" role="tab" aria-selected="false" aria-controls="bellepopups-image-framing-panel-mobile" tabindex="-1" data-bellepopups-image-framing-tab="mobile">
+										<?php echo esc_html__( 'Mobile', 'bellepopups' ); ?>
+									</button>
+								</div>
+
+								<div id="bellepopups-image-framing-panel-desktop" class="bellepopups-image-framing__panel" role="tabpanel" aria-labelledby="bellepopups-image-framing-tab-desktop" data-bellepopups-image-framing-panel="desktop">
+									<div class="bellepopups-form-grid bellepopups-form-grid--image-framing">
+										<div class="bellepopups-field bellepopups-field--range bellepopups-field--image-frame-size">
+											<div class="bellepopups-range-heading">
+												<label for="bellepopups-image-frame-size"><?php echo esc_html__( 'Image frame size', 'bellepopups' ); ?></label>
+												<span class="bellepopups-range-value" data-bellepopups-image-frame-size-value><?php echo esc_html( (string) $preview_image_frame_size ); ?> %</span>
+											</div>
+											<input id="bellepopups-image-frame-size" type="range" name="image_frame_size" value="<?php echo esc_attr( (string) $preview_image_frame_size ); ?>" min="<?php echo esc_attr( (string) ImageFramingService::MIN_DESKTOP_FRAME_SIZE ); ?>" max="<?php echo esc_attr( (string) ImageFramingService::MAX_DESKTOP_FRAME_SIZE ); ?>" step="1" aria-valuenow="<?php echo esc_attr( (string) $preview_image_frame_size ); ?>" aria-valuetext="<?php echo esc_attr( sprintf( '%d %%', $preview_image_frame_size ) ); ?>" data-bellepopups-image-frame-size />
+											<p class="description"><?php echo esc_html__( 'Controls the size of the side image while the popup has enough width.', 'bellepopups' ); ?></p>
+										</div>
+
+										<div class="bellepopups-field bellepopups-field--range bellepopups-field--image-position-x">
+											<div class="bellepopups-range-heading">
+												<label for="bellepopups-image-position-x"><?php echo esc_html__( 'Horizontal image position', 'bellepopups' ); ?></label>
+												<span class="bellepopups-range-value" data-bellepopups-image-position-x-value><?php echo esc_html( (string) $preview_image_position_x ); ?> %</span>
+											</div>
+											<input id="bellepopups-image-position-x" type="range" name="image_position_x" value="<?php echo esc_attr( (string) $preview_image_position_x ); ?>" min="0" max="100" step="1" aria-valuenow="<?php echo esc_attr( (string) $preview_image_position_x ); ?>" aria-valuetext="<?php echo esc_attr( sprintf( '%d %%', $preview_image_position_x ) ); ?>" data-bellepopups-image-position-x />
+											<div class="bellepopups-range-labels" aria-hidden="true"><span><?php echo esc_html__( 'Left', 'bellepopups' ); ?></span><span><?php echo esc_html__( 'Center', 'bellepopups' ); ?></span><span><?php echo esc_html__( 'Right', 'bellepopups' ); ?></span></div>
+										</div>
+
+										<div class="bellepopups-field bellepopups-field--range bellepopups-field--image-position-y">
+											<div class="bellepopups-range-heading">
+												<label for="bellepopups-image-position-y"><?php echo esc_html__( 'Vertical image position', 'bellepopups' ); ?></label>
+												<span class="bellepopups-range-value" data-bellepopups-image-position-y-value><?php echo esc_html( (string) $preview_image_position_y ); ?> %</span>
+											</div>
+											<input id="bellepopups-image-position-y" type="range" name="image_position_y" value="<?php echo esc_attr( (string) $preview_image_position_y ); ?>" min="0" max="100" step="1" aria-valuenow="<?php echo esc_attr( (string) $preview_image_position_y ); ?>" aria-valuetext="<?php echo esc_attr( sprintf( '%d %%', $preview_image_position_y ) ); ?>" data-bellepopups-image-position-y />
+											<div class="bellepopups-range-labels" aria-hidden="true"><span><?php echo esc_html__( 'Top', 'bellepopups' ); ?></span><span><?php echo esc_html__( 'Center', 'bellepopups' ); ?></span><span><?php echo esc_html__( 'Bottom', 'bellepopups' ); ?></span></div>
+										</div>
 									</div>
 								</div>
 
-								<div class="bellepopups-field bellepopups-field--range bellepopups-field--image-position-y">
-									<div class="bellepopups-range-heading">
-										<label for="bellepopups-image-position-y"><?php echo esc_html__( 'Vertical image position', 'bellepopups' ); ?></label>
-										<span class="bellepopups-range-value" data-bellepopups-image-position-y-value><?php echo esc_html( (string) $preview_image_position_y ); ?> %</span>
+								<div id="bellepopups-image-framing-panel-mobile" class="bellepopups-image-framing__panel" role="tabpanel" aria-labelledby="bellepopups-image-framing-tab-mobile" data-bellepopups-image-framing-panel="mobile" hidden>
+									<input type="hidden" name="mobile_image_height_custom" value="<?php echo $mobile_height_custom ? '1' : '0'; ?>" data-bellepopups-mobile-image-custom="height" />
+									<input type="hidden" name="mobile_image_position_x_custom" value="<?php echo $mobile_position_x_custom ? '1' : '0'; ?>" data-bellepopups-mobile-image-custom="position-x" />
+									<input type="hidden" name="mobile_image_position_y_custom" value="<?php echo $mobile_position_y_custom ? '1' : '0'; ?>" data-bellepopups-mobile-image-custom="position-y" />
+									<p id="bellepopups-mobile-framing-status" class="description bellepopups-image-framing__status" aria-live="polite" data-bellepopups-mobile-framing-status data-inherited-text="<?php echo esc_attr__( 'Mobile framing currently follows the desktop and tablet settings. Change a mobile control to customize it independently.', 'bellepopups' ); ?>" data-custom-text="<?php echo esc_attr__( 'Mobile framing customized', 'bellepopups' ); ?>">
+										<?php echo esc_html( $mobile_framing_customized ? __( 'Mobile framing customized', 'bellepopups' ) : __( 'Mobile framing currently follows the desktop and tablet settings. Change a mobile control to customize it independently.', 'bellepopups' ) ); ?>
+									</p>
+									<div class="bellepopups-form-grid bellepopups-form-grid--image-framing">
+										<div class="bellepopups-field bellepopups-field--range bellepopups-field--mobile-image-height">
+											<div class="bellepopups-range-heading">
+												<label for="bellepopups-mobile-image-height"><?php echo esc_html__( 'Mobile image height', 'bellepopups' ); ?></label>
+												<span class="bellepopups-range-value" data-bellepopups-mobile-image-height-value><?php echo esc_html( (string) $preview_mobile_height ); ?> %</span>
+											</div>
+											<input id="bellepopups-mobile-image-height" type="range" name="mobile_image_height" value="<?php echo esc_attr( (string) $preview_mobile_height ); ?>" min="<?php echo esc_attr( (string) ImageFramingService::MIN_MOBILE_HEIGHT ); ?>" max="<?php echo esc_attr( (string) ImageFramingService::MAX_MOBILE_HEIGHT ); ?>" step="1" aria-describedby="bellepopups-mobile-framing-status bellepopups-mobile-image-height-help" aria-valuenow="<?php echo esc_attr( (string) $preview_mobile_height ); ?>" aria-valuetext="<?php echo esc_attr( sprintf( '%d %%', $preview_mobile_height ) ); ?>" data-bellepopups-mobile-image-height />
+											<p id="bellepopups-mobile-image-height-help" class="description"><?php echo esc_html__( 'Scales with the popup width and stays within safe minimum and maximum heights.', 'bellepopups' ); ?></p>
+										</div>
+
+										<div class="bellepopups-field bellepopups-field--range bellepopups-field--mobile-image-position-x">
+											<div class="bellepopups-range-heading">
+												<label for="bellepopups-mobile-image-position-x"><?php echo esc_html__( 'Mobile horizontal position', 'bellepopups' ); ?></label>
+												<span class="bellepopups-range-value" data-bellepopups-mobile-image-position-x-value><?php echo esc_html( (string) $preview_mobile_position_x ); ?> %</span>
+											</div>
+											<input id="bellepopups-mobile-image-position-x" type="range" name="mobile_image_position_x" value="<?php echo esc_attr( (string) $preview_mobile_position_x ); ?>" min="0" max="100" step="1" aria-describedby="bellepopups-mobile-framing-status" aria-valuenow="<?php echo esc_attr( (string) $preview_mobile_position_x ); ?>" aria-valuetext="<?php echo esc_attr( sprintf( '%d %%', $preview_mobile_position_x ) ); ?>" data-bellepopups-mobile-image-position-x />
+											<div class="bellepopups-range-labels" aria-hidden="true"><span><?php echo esc_html__( 'Left', 'bellepopups' ); ?></span><span><?php echo esc_html__( 'Center', 'bellepopups' ); ?></span><span><?php echo esc_html__( 'Right', 'bellepopups' ); ?></span></div>
+										</div>
+
+										<div class="bellepopups-field bellepopups-field--range bellepopups-field--mobile-image-position-y">
+											<div class="bellepopups-range-heading">
+												<label for="bellepopups-mobile-image-position-y"><?php echo esc_html__( 'Mobile vertical position', 'bellepopups' ); ?></label>
+												<span class="bellepopups-range-value" data-bellepopups-mobile-image-position-y-value><?php echo esc_html( (string) $preview_mobile_position_y ); ?> %</span>
+											</div>
+											<input id="bellepopups-mobile-image-position-y" type="range" name="mobile_image_position_y" value="<?php echo esc_attr( (string) $preview_mobile_position_y ); ?>" min="0" max="100" step="1" aria-describedby="bellepopups-mobile-framing-status" aria-valuenow="<?php echo esc_attr( (string) $preview_mobile_position_y ); ?>" aria-valuetext="<?php echo esc_attr( sprintf( '%d %%', $preview_mobile_position_y ) ); ?>" data-bellepopups-mobile-image-position-y />
+											<div class="bellepopups-range-labels" aria-hidden="true"><span><?php echo esc_html__( 'Top', 'bellepopups' ); ?></span><span><?php echo esc_html__( 'Center', 'bellepopups' ); ?></span><span><?php echo esc_html__( 'Bottom', 'bellepopups' ); ?></span></div>
+										</div>
 									</div>
-									<input id="bellepopups-image-position-y" type="range" name="image_position_y" value="<?php echo esc_attr( (string) $preview_image_position_y ); ?>" min="0" max="100" step="1" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?php echo esc_attr( (string) $preview_image_position_y ); ?>" aria-valuetext="<?php echo esc_attr( sprintf( '%d %%', $preview_image_position_y ) ); ?>" data-bellepopups-image-position-y />
-									<div class="bellepopups-range-labels" aria-hidden="true">
-										<span><?php echo esc_html__( 'Top', 'bellepopups' ); ?></span>
-										<span><?php echo esc_html__( 'Center', 'bellepopups' ); ?></span>
-										<span><?php echo esc_html__( 'Bottom', 'bellepopups' ); ?></span>
-									</div>
+									<button type="button" class="button bellepopups-button-secondary bellepopups-image-framing__reset" data-bellepopups-reset-mobile-framing><?php echo esc_html__( 'Reset mobile image settings', 'bellepopups' ); ?></button>
 								</div>
+							</section>
+
+							<div class="bellepopups-form-grid bellepopups-form-grid--image-controls">
 
 								<div class="bellepopups-field bellepopups-field--range bellepopups-field--image-overlay" data-bellepopups-image-dependent-control>
 									<div class="bellepopups-range-heading">
@@ -857,6 +1041,12 @@ final class CampaignFormPage {
 											<path d="M9 20h6"></path>
 										</svg>
 									</button>
+									<button type="button" class="bellepopups-live-preview__device" data-bellepopups-preview-device="tablet" aria-label="<?php echo esc_attr__( 'Tablet preview', 'bellepopups' ); ?>" title="<?php echo esc_attr__( 'Tablet preview', 'bellepopups' ); ?>" aria-pressed="false">
+										<svg class="bellepopups-live-preview__device-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+											<rect x="5" y="3" width="14" height="18" rx="2.5"></rect>
+											<circle cx="12" cy="18" r="0.7"></circle>
+										</svg>
+									</button>
 									<button type="button" class="bellepopups-live-preview__device" data-bellepopups-preview-device="mobile" aria-label="<?php echo esc_attr__( 'Mobile preview', 'bellepopups' ); ?>" title="<?php echo esc_attr__( 'Mobile preview', 'bellepopups' ); ?>" aria-pressed="false">
 										<svg class="bellepopups-live-preview__device-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
 											<rect x="7" y="3" width="10" height="18" rx="2.5"></rect>
@@ -868,7 +1058,7 @@ final class CampaignFormPage {
 								<div class="bellepopups-live-preview__viewport-width" data-bellepopups-preview-width-control hidden>
 									<label for="bellepopups-preview-width"><?php echo esc_html__( 'Mobile width', 'bellepopups' ); ?></label>
 									<select id="bellepopups-preview-width" data-bellepopups-preview-width aria-label="<?php echo esc_attr__( 'Mobile preview width', 'bellepopups' ); ?>">
-										<?php foreach ( array( 320, 360, 375, 390, 414 ) as $preview_width ) : ?>
+										<?php foreach ( array( 320, 360, 375, 390, 430 ) as $preview_width ) : ?>
 											<option value="<?php echo esc_attr( (string) $preview_width ); ?>"><?php echo esc_html( sprintf( '%d px', $preview_width ) ); ?></option>
 										<?php endforeach; ?>
 									</select>
@@ -958,6 +1148,24 @@ final class CampaignFormPage {
 		}
 
 		return admin_url( add_query_arg( $args, 'admin.php' ) );
+	}
+
+	/**
+	 * Return the minimal successful AJAX payload.
+	 *
+	 * @param int    $campaign_id Campaign id.
+	 * @param string $status Server-owned status.
+	 * @param bool   $is_new Whether the request created a draft.
+	 */
+	private function send_global_save_success( int $campaign_id, string $status, bool $is_new ): void {
+		wp_send_json_success(
+			array(
+				'campaign_id' => $campaign_id,
+				'edit_url'    => $this->get_form_url( $campaign_id, false ),
+				'status'      => $status,
+				'message'     => $is_new ? __( 'Draft saved.', 'bellepopups' ) : __( 'Changes saved.', 'bellepopups' ),
+			)
+		);
 	}
 
 	/**
@@ -1247,81 +1455,89 @@ final class CampaignFormPage {
 	private function get_campaign_data( ?Campaign $campaign, string $preset_id = '' ): array {
 		if ( $campaign ) {
 			return array(
-				'title'               => $campaign->get_title(),
-				'type'                => $campaign->get_type(),
-				'status'              => $campaign->get_status(),
-				'message'             => $campaign->get_message(),
-				'top_label'           => $campaign->get_top_label(),
-				'button_text'         => $campaign->get_button_text(),
-				'button_url'          => $campaign->get_button_url(),
-				'button_target'       => $campaign->get_button_target(),
-				'button_enabled'      => $campaign->is_button_enabled(),
-				'display_scope'       => $campaign->get_display_scope(),
-				'page_ids'            => $campaign->get_page_ids(),
-				'trigger_type'        => $campaign->get_trigger_type(),
-				'device_scope'        => $campaign->get_device_scope(),
-				'delay_seconds'       => $campaign->get_delay_seconds(),
-				'scroll_percent'      => $campaign->get_scroll_percent(),
-				'frequency_type'      => $campaign->get_frequency_type(),
-				'frequency_days'      => $campaign->get_frequency_days(),
-				'bg_color'            => $campaign->get_bg_color(),
-				'title_color'         => $campaign->get_title_color(),
-				'text_color'          => $campaign->get_text_color(),
-				'accent_color'        => $campaign->get_accent_color(),
-				'button_text_color'   => $campaign->get_button_text_color(),
-				'close_color'         => $campaign->get_close_color(),
-				'corner_style'        => $campaign->get_corner_style(),
-				'campaign_format'     => $campaign->get_campaign_format(),
-				'button_radius'       => $campaign->get_button_radius(),
-				'start_date'          => $campaign->get_start_date(),
-				'end_date'            => $campaign->get_end_date(),
-				'image_id'            => $campaign->get_image_id(),
-				'image_layout'        => $campaign->get_image_layout(),
-				'image_position'      => $campaign->get_image_position(),
-				'image_position_x'    => $campaign->get_image_position_x(),
-				'image_position_y'    => $campaign->get_image_position_y(),
-				'image_overlay'       => $campaign->get_image_overlay(),
-				'image_overlay_color' => $campaign->get_image_overlay_color(),
-				'trust_text'          => $campaign->get_trust_text(),
+				'title'                   => $campaign->get_title(),
+				'type'                    => $campaign->get_type(),
+				'status'                  => $campaign->get_status(),
+				'message'                 => $campaign->get_message(),
+				'top_label'               => $campaign->get_top_label(),
+				'button_text'             => $campaign->get_button_text(),
+				'button_url'              => $campaign->get_button_url(),
+				'button_target'           => $campaign->get_button_target(),
+				'button_enabled'          => $campaign->is_button_enabled(),
+				'display_scope'           => $campaign->get_display_scope(),
+				'page_ids'                => $campaign->get_page_ids(),
+				'trigger_type'            => $campaign->get_trigger_type(),
+				'device_scope'            => $campaign->get_device_scope(),
+				'delay_seconds'           => $campaign->get_delay_seconds(),
+				'scroll_percent'          => $campaign->get_scroll_percent(),
+				'frequency_type'          => $campaign->get_frequency_type(),
+				'frequency_days'          => $campaign->get_frequency_days(),
+				'bg_color'                => $campaign->get_bg_color(),
+				'title_color'             => $campaign->get_title_color(),
+				'text_color'              => $campaign->get_text_color(),
+				'accent_color'            => $campaign->get_accent_color(),
+				'button_text_color'       => $campaign->get_button_text_color(),
+				'close_color'             => $campaign->get_close_color(),
+				'corner_style'            => $campaign->get_corner_style(),
+				'campaign_format'         => $campaign->get_campaign_format(),
+				'button_radius'           => $campaign->get_button_radius(),
+				'start_date'              => $campaign->get_start_date(),
+				'end_date'                => $campaign->get_end_date(),
+				'image_id'                => $campaign->get_image_id(),
+				'image_layout'            => $campaign->get_image_layout(),
+				'image_position'          => $campaign->get_image_position(),
+				'image_position_x'        => $campaign->get_image_position_x(),
+				'image_position_y'        => $campaign->get_image_position_y(),
+				'image_frame_size'        => $campaign->get_image_frame_size(),
+				'mobile_image_height'     => $campaign->get_mobile_image_height(),
+				'mobile_image_position_x' => $campaign->get_mobile_image_position_x(),
+				'mobile_image_position_y' => $campaign->get_mobile_image_position_y(),
+				'image_overlay'           => $campaign->get_image_overlay(),
+				'image_overlay_color'     => $campaign->get_image_overlay_color(),
+				'trust_text'              => $campaign->get_trust_text(),
 			);
 		}
 		$defaults = array(
-			'title'               => '',
-			'type'                => CampaignTypeService::DEFAULT_TYPE,
-			'status'              => CampaignStatusService::DEFAULT_STATUS,
-			'message'             => '',
-			'top_label'           => '',
-			'button_text'         => '',
-			'button_url'          => '',
-			'button_target'       => 'same',
-			'button_enabled'      => true,
-			'display_scope'       => DisplayRulesService::DEFAULT_SCOPE,
-			'page_ids'            => array(),
-			'trigger_type'        => DisplayTimingService::DEFAULT_TRIGGER,
-			'device_scope'        => DeviceRulesService::DEFAULT_SCOPE,
-			'delay_seconds'       => DisplayTimingService::DEFAULT_DELAY,
-			'scroll_percent'      => DisplayTimingService::DEFAULT_SCROLL,
-			'frequency_type'      => FrequencyService::DEFAULT_TYPE,
-			'frequency_days'      => FrequencyService::DEFAULT_DAYS,
-			'bg_color'            => VisualStyleService::DEFAULT_BG_COLOR,
-			'title_color'         => VisualStyleService::DEFAULT_TITLE_COLOR,
-			'text_color'          => VisualStyleService::DEFAULT_TEXT_COLOR,
-			'accent_color'        => VisualStyleService::DEFAULT_ACCENT_COLOR,
-			'button_text_color'   => VisualStyleService::DEFAULT_BUTTON_TEXT_COLOR,
-			'close_color'         => VisualStyleService::DEFAULT_CLOSE_COLOR,
-			'corner_style'        => VisualStyleService::DEFAULT_CORNER_STYLE,
-			'campaign_format'     => VisualStyleService::DEFAULT_CAMPAIGN_FORMAT,
-			'button_radius'       => VisualStyleService::DEFAULT_BUTTON_RADIUS,
-			'start_date'          => ScheduleService::DEFAULT_START_DATE,
-			'end_date'            => ScheduleService::DEFAULT_END_DATE,
-			'image_id'            => CampaignImageService::DEFAULT_IMAGE_ID,
-			'image_layout'        => CampaignImageService::DEFAULT_LAYOUT,
-			'image_position'      => CampaignImageService::DEFAULT_POSITION,
-			'image_position_x'    => CampaignImageService::DEFAULT_POSITION_X,
-			'image_position_y'    => CampaignImageService::DEFAULT_POSITION_Y,
-			'image_overlay'       => CampaignImageService::DEFAULT_OVERLAY,
-			'image_overlay_color' => CampaignImageService::DEFAULT_OVERLAY_COLOR,
-			'trust_text'          => '',
+			'title'                   => '',
+			'type'                    => CampaignTypeService::DEFAULT_TYPE,
+			'status'                  => CampaignStatusService::DEFAULT_STATUS,
+			'message'                 => '',
+			'top_label'               => '',
+			'button_text'             => '',
+			'button_url'              => '',
+			'button_target'           => 'same',
+			'button_enabled'          => true,
+			'display_scope'           => DisplayRulesService::DEFAULT_SCOPE,
+			'page_ids'                => array(),
+			'trigger_type'            => DisplayTimingService::DEFAULT_TRIGGER,
+			'device_scope'            => DeviceRulesService::DEFAULT_SCOPE,
+			'delay_seconds'           => DisplayTimingService::DEFAULT_DELAY,
+			'scroll_percent'          => DisplayTimingService::DEFAULT_SCROLL,
+			'frequency_type'          => FrequencyService::DEFAULT_TYPE,
+			'frequency_days'          => FrequencyService::DEFAULT_DAYS,
+			'bg_color'                => VisualStyleService::DEFAULT_BG_COLOR,
+			'title_color'             => VisualStyleService::DEFAULT_TITLE_COLOR,
+			'text_color'              => VisualStyleService::DEFAULT_TEXT_COLOR,
+			'accent_color'            => VisualStyleService::DEFAULT_ACCENT_COLOR,
+			'button_text_color'       => VisualStyleService::DEFAULT_BUTTON_TEXT_COLOR,
+			'close_color'             => VisualStyleService::DEFAULT_CLOSE_COLOR,
+			'corner_style'            => VisualStyleService::DEFAULT_CORNER_STYLE,
+			'campaign_format'         => VisualStyleService::DEFAULT_CAMPAIGN_FORMAT,
+			'button_radius'           => VisualStyleService::DEFAULT_BUTTON_RADIUS,
+			'start_date'              => ScheduleService::DEFAULT_START_DATE,
+			'end_date'                => ScheduleService::DEFAULT_END_DATE,
+			'image_id'                => CampaignImageService::DEFAULT_IMAGE_ID,
+			'image_layout'            => CampaignImageService::DEFAULT_LAYOUT,
+			'image_position'          => CampaignImageService::DEFAULT_POSITION,
+			'image_position_x'        => CampaignImageService::DEFAULT_POSITION_X,
+			'image_position_y'        => CampaignImageService::DEFAULT_POSITION_Y,
+			'image_frame_size'        => ImageFramingService::DEFAULT_DESKTOP_FRAME_SIZE,
+			'mobile_image_height'     => null,
+			'mobile_image_position_x' => null,
+			'mobile_image_position_y' => null,
+			'image_overlay'           => CampaignImageService::DEFAULT_OVERLAY,
+			'image_overlay_color'     => CampaignImageService::DEFAULT_OVERLAY_COLOR,
+			'trust_text'              => '',
 		);
 		return $this->preset_service->apply_to_defaults( $defaults, $preset_id );
 	}
@@ -1371,7 +1587,11 @@ final class CampaignFormPage {
 			$this->campaign_image_service->normalize_overlay( $data['image_overlay'] ?? 0 ),
 			$this->campaign_image_service->normalize_overlay_color( $data['image_overlay_color'] ?? '' ),
 			$this->get_string_form_value( $data, 'trust_text' ),
-			$this->visual_style_service->normalize_title_color( $data['title_color'] ?? ( $data['text_color'] ?? '' ) )
+			$this->visual_style_service->normalize_title_color( $data['title_color'] ?? ( $data['text_color'] ?? '' ) ),
+			$this->image_framing_service->normalize_desktop_frame_size( $data['image_frame_size'] ?? ImageFramingService::DEFAULT_DESKTOP_FRAME_SIZE ),
+			$this->image_framing_service->normalize_optional_mobile_height( $data['mobile_image_height'] ?? null ),
+			$this->image_framing_service->normalize_optional_position( $data['mobile_image_position_x'] ?? null ),
+			$this->image_framing_service->normalize_optional_position( $data['mobile_image_position_y'] ?? null )
 		);
 	}
 

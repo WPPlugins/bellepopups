@@ -4,7 +4,7 @@ Tags: popup, popup builder, announcement bar, modal, banner
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 0.1.1
+Stable tag: 0.1.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -22,7 +22,7 @@ Choose where and when each campaign appears with page targeting, device controls
 
 BellePopups is designed for beauty, aesthetics, wellness and service businesses that need clear visual messages without complex setup.
 
-Version 0.1.1 includes:
+Version 0.1.2 includes:
 
 * Centered popups.
 * Top and bottom bars.
@@ -35,6 +35,7 @@ Version 0.1.1 includes:
 * Device targeting for all devices, desktop, or mobile.
 * Display frequency after a visitor closes a notice.
 * Basic visual settings for colors, borders, and button shape.
+* Independent mobile image height and focal-position controls with safe inheritance from desktop and tablet framing.
 * Quick admin actions to activate, pause, or move notices to the trash.
 
 BellePopups does not make its own external requests, does not load its own external fonts, does not create its own cookies, and does not include its own external tracking.
@@ -106,6 +107,16 @@ In this version, BellePopups does not automatically delete notices created by th
 6. A published BellePopups campaign displayed on a desktop website.
 
 == Changelog ==
+
+= 0.1.2 =
+
+* Added independent mobile image height and positioning controls while preserving desktop and tablet framing and existing campaign settings.
+* Added campaign saving from any step of the editor.
+* Added draft saving without requiring every campaign field to be completed first.
+* Preserved each campaign's active or paused status when saving changes.
+* Improved the responsive action bar on narrow screens.
+* Corrected the canonical slide-in thumbnail when using a side image.
+* Included complete Spanish translations in the plugin package for immediate localization.
 
 = 0.1.1 =
 

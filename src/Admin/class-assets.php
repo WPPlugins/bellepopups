@@ -84,11 +84,13 @@ final class Assets {
 			'bellepopups-admin',
 			'bellepopupsAdmin',
 			array(
+				'ajaxUrl'                => admin_url( 'admin-ajax.php' ),
 				'mediaTitle'             => __( 'Select campaign image', 'bellepopups' ),
 				'mediaButton'            => __( 'Use this image', 'bellepopups' ),
 				'selectImage'            => __( 'Select image', 'bellepopups' ),
 				'changeImage'            => __( 'Change image', 'bellepopups' ),
 				'emptyImage'             => __( 'No image selected', 'bellepopups' ),
+				'noImage'                => __( 'No image', 'bellepopups' ),
 				'imagePreviewLabel'      => __( 'Selected image for the campaign', 'bellepopups' ),
 				'editLocations'          => __( 'Edit locations', 'bellepopups' ),
 				'selectLocations'        => __( 'Select locations', 'bellepopups' ),
@@ -148,6 +150,13 @@ final class Assets {
 				'dayNamesMin'            => $this->get_day_names( 'D' ),
 				'imageLayouts'           => ( new CampaignImageService() )->get_layout_compatibility_for_admin(),
 				'cornerRadii'            => ( new VisualStyleService() )->get_corner_radii(),
+				'saveDraft'              => __( 'Save draft', 'bellepopups' ),
+				'saveChanges'            => __( 'Save changes', 'bellepopups' ),
+				'saving'                 => __( 'Saving...', 'bellepopups' ),
+				'draftSaved'             => __( 'Draft saved.', 'bellepopups' ),
+				'changesSaved'           => __( 'Changes saved.', 'bellepopups' ),
+				'saveError'              => __( 'The campaign could not be saved. Please try again.', 'bellepopups' ),
+				'unsavedChanges'         => __( 'You have unsaved campaign changes.', 'bellepopups' ),
 			)
 		);
 	}

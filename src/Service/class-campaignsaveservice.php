@@ -17,6 +17,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Validates and persists campaign submissions.
  */
 final class CampaignSaveService {
+	public const INTENT_FINAL        = 'final';
+	public const INTENT_SAVE_DRAFT   = 'save_draft';
+	public const INTENT_SAVE_CHANGES = 'save_changes';
+
 	/**
 	 * Campaign repository.
 	 *
@@ -58,10 +62,58 @@ final class CampaignSaveService {
 	 *
 	 * @param int                  $campaign_id Campaign id.
 	 * @param array<string, mixed> $raw_data Raw submitted data.
+	 * @param string               $intent Explicit save intent.
 	 * @return array{success:bool,campaign_id:int,data:array<string,mixed>,errors:string[]}
 	 */
-	public function save( int $campaign_id, array $raw_data ): array {
-		$validated = $this->validation_service->validate( $raw_data );
+	public function save( int $campaign_id, array $raw_data, string $intent = self::INTENT_FINAL ): array {
+		$allowed_intents = array( self::INTENT_FINAL, self::INTENT_SAVE_DRAFT, self::INTENT_SAVE_CHANGES );
+
+		if ( ! in_array( $intent, $allowed_intents, true ) ) {
+			return array(
+				'success'     => false,
+				'campaign_id' => $campaign_id,
+				'data'        => array(),
+				'errors'      => array( __( 'The requested save action is not valid.', 'bellepopups' ) ),
+			);
+		}
+
+		$existing = $campaign_id > 0 ? $this->repository->find( $campaign_id ) : null;
+
+		if ( self::INTENT_SAVE_DRAFT === $intent && $campaign_id > 0 ) {
+			return array(
+				'success'     => false,
+				'campaign_id' => $campaign_id,
+				'data'        => array(),
+				'errors'      => array( __( 'This campaign already exists. Save its changes instead.', 'bellepopups' ) ),
+			);
+		}
+
+		if ( self::INTENT_SAVE_CHANGES === $intent && ! $existing ) {
+			return array(
+				'success'     => false,
+				'campaign_id' => $campaign_id,
+				'data'        => array(),
+				'errors'      => array( __( 'The campaign you are trying to update no longer exists.', 'bellepopups' ) ),
+			);
+		}
+
+		if ( self::INTENT_FINAL !== $intent && ! $this->has_complete_global_payload( $raw_data ) ) {
+			return array(
+				'success'     => false,
+				'campaign_id' => $campaign_id,
+				'data'        => array(),
+				'errors'      => array( __( 'The campaign data is incomplete. Reload the page and try again.', 'bellepopups' ) ),
+			);
+		}
+
+		if ( self::INTENT_SAVE_DRAFT === $intent ) {
+			$raw_data['status'] = CampaignStatusService::DEFAULT_STATUS;
+		} elseif ( self::INTENT_SAVE_CHANGES === $intent && $existing ) {
+			$raw_data['status'] = $existing->get_status();
+		}
+
+		$is_global_save = self::INTENT_FINAL !== $intent;
+		$validated      = $this->validation_service->validate( $raw_data, ! $is_global_save );
 
 		if ( ! empty( $validated['errors'] ) ) {
 			return array(
@@ -72,7 +124,6 @@ final class CampaignSaveService {
 			);
 		}
 
-		$existing             = $campaign_id > 0 ? $this->repository->find( $campaign_id ) : null;
 		$is_active            = 'active' === $validated['data']['status'];
 		$is_legacy_unchanged  = $existing
 			&& 'active' === $existing->get_status()
@@ -96,10 +147,15 @@ final class CampaignSaveService {
 			);
 		}
 
+		$data_to_save = $validated['data'];
+		if ( self::INTENT_SAVE_CHANGES === $intent ) {
+			unset( $data_to_save['status'] );
+		}
+
 		if ( $campaign_id > 0 ) {
-			$saved = $this->repository->update( $campaign_id, $validated['data'] );
+			$saved = $this->repository->update( $campaign_id, $data_to_save );
 		} else {
-			$campaign_id = $this->repository->create( $validated['data'] );
+			$campaign_id = $this->repository->create( $data_to_save );
 			$saved       = $campaign_id > 0;
 		}
 
@@ -118,5 +174,64 @@ final class CampaignSaveService {
 			'data'        => $validated['data'],
 			'errors'      => array(),
 		);
+	}
+
+	/**
+	 * Confirm that an intermediate request contains the complete editor payload.
+	 *
+	 * @param array<string, mixed> $raw_data Raw submitted data.
+	 */
+	private function has_complete_global_payload( array $raw_data ): bool {
+		$required_fields = array(
+			'title',
+			'type',
+			'status',
+			'message',
+			'top_label',
+			'trust_text',
+			'button_enabled',
+			'button_text',
+			'button_url',
+			'button_target',
+			'display_scope',
+			'trigger_type',
+			'device_scope',
+			'delay_seconds',
+			'scroll_percent',
+			'frequency_type',
+			'frequency_days',
+			'bg_color',
+			'title_color',
+			'text_color',
+			'accent_color',
+			'button_text_color',
+			'close_color',
+			'corner_style',
+			'campaign_format',
+			'button_radius',
+			'start_date',
+			'end_date',
+			'image_id',
+			'image_layout',
+			'image_position_x',
+			'image_position_y',
+			'image_frame_size',
+			'mobile_image_height_custom',
+			'mobile_image_position_x_custom',
+			'mobile_image_position_y_custom',
+			'mobile_image_height',
+			'mobile_image_position_x',
+			'mobile_image_position_y',
+			'image_overlay',
+			'image_overlay_color',
+		);
+
+		foreach ( $required_fields as $field ) {
+			if ( ! array_key_exists( $field, $raw_data ) ) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 }
