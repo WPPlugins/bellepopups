@@ -89,18 +89,29 @@ final class PreviewController {
 			return;
 		}
 
-		$campaign_id = isset( $_GET[ self::QUERY_ARG ] ) ? absint( wp_unslash( $_GET[ self::QUERY_ARG ] ) ) : 0;
-		$nonce       = isset( $_GET['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ) : '';
+		$campaign_id   = isset( $_GET[ self::QUERY_ARG ] ) ? absint( wp_unslash( $_GET[ self::QUERY_ARG ] ) ) : 0;
+		$nonce         = isset( $_GET['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ) : '';
+		$preview_title = sprintf(
+			/* translators: %s: product brand name. */
+			__( '%s preview', 'bellepopups' ),
+			BELLEPOPUPS_BRAND_NAME
+		);
 
 		if ( $campaign_id <= 0 || ! is_user_logged_in() || ! current_user_can( Capabilities::manage_plugin() ) || ! wp_verify_nonce( $nonce, self::nonce_action( $campaign_id ) ) ) {
-			wp_die( esc_html__( 'You are not allowed to preview this campaign.', 'bellepopups' ), esc_html__( 'BellePopups preview', 'bellepopups' ), array( 'response' => 403 ) );
+			wp_die( esc_html__( 'You are not allowed to preview this campaign.', 'bellepopups' ), esc_html( $preview_title ), array( 'response' => 403 ) );
 		}
 
 		$campaign = $this->repository->find( $campaign_id );
 
 		if ( null === $campaign ) {
-			wp_die( esc_html__( 'Campaign not found.', 'bellepopups' ), esc_html__( 'BellePopups preview', 'bellepopups' ), array( 'response' => 404 ) );
+			wp_die( esc_html__( 'Campaign not found.', 'bellepopups' ), esc_html( $preview_title ), array( 'response' => 404 ) );
 		}
+
+		$isolated_preview_label = sprintf(
+			/* translators: %s: product brand name. */
+			__( '%s isolated preview', 'bellepopups' ),
+			BELLEPOPUPS_BRAND_NAME
+		);
 
 		$this->renderer->set_campaigns( array( $campaign ) );
 		$this->assets->enqueue();
@@ -114,11 +125,11 @@ final class PreviewController {
 		<head>
 			<meta charset="<?php bloginfo( 'charset' ); ?>" />
 			<meta name="viewport" content="width=device-width, initial-scale=1" />
-			<title><?php echo esc_html( sprintf( '%s - %s', __( 'BellePopups preview', 'bellepopups' ), $campaign->get_title() ) ); ?></title>
+			<title><?php echo esc_html( sprintf( '%s - %s', $preview_title, $campaign->get_title() ) ); ?></title>
 			<?php wp_head(); ?>
 		</head>
 		<body <?php body_class( 'bellepopups-isolated-preview' ); ?>>
-			<main class="bellepopups-isolated-preview__page" aria-label="<?php echo esc_attr__( 'BellePopups isolated preview', 'bellepopups' ); ?>">
+			<main class="bellepopups-isolated-preview__page" aria-label="<?php echo esc_attr( $isolated_preview_label ); ?>">
 				<div class="bellepopups-isolated-preview__content" aria-hidden="true">
 					<span></span>
 					<span></span>

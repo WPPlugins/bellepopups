@@ -1,14 +1,14 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: BellePopups 0.1.2\n"
+"Project-Id-Version: BellePopups 0.1.3\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/bellepopups\n"
 "Last-Translator: BelleWeb <info@example.com>\n"
 "Language-Team: Spanish (Spain) <es_ES@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-08-04T03:40:45+02:00\n"
-"PO-Revision-Date: 2026-08-04T03:40:47+02:00\n"
+"POT-Creation-Date: 2026-08-05T11:55:11+02:00\n"
+"PO-Revision-Date: 2026-08-05T12:13:00+02:00\n"
 "Language: es_ES\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Generator: WP-CLI 2.12.0\n"
@@ -16,17 +16,13 @@ msgstr ""
 
 #. Plugin Name of the plugin
 #: bellepopups.php
-#: src/Admin/class-adminmenu.php:60
-#: src/Admin/class-adminmenu.php:61
-#: src/Admin/class-welcomepage.php:40
-#: src/Admin/class-welcomepage.php:48
 msgid "BellePopups"
 msgstr "BellePopups"
 
 #. Description of the plugin
 #: bellepopups.php
 msgid "Popups, banners, and notices for beauty, aesthetics, and wellness businesses."
-msgstr "Popups, banners y avisos para negocios de estética, belleza y bienestar."
+msgstr "Ventanas emergentes, banners y avisos para negocios de estética, belleza y bienestar."
 
 #. Author of the plugin
 #: bellepopups.php
@@ -47,12 +43,12 @@ msgid "Use this image"
 msgstr "Usar esta imagen"
 
 #: src/Admin/class-assets.php:90
-#: src/Admin/class-campaignformpage.php:638
+#: src/Admin/class-campaignformpage.php:646
 msgid "Select image"
 msgstr "Seleccionar imagen"
 
 #: src/Admin/class-assets.php:91
-#: src/Admin/class-campaignformpage.php:638
+#: src/Admin/class-campaignformpage.php:646
 msgid "Change image"
 msgstr "Cambiar imagen"
 
@@ -61,19 +57,19 @@ msgid "No image selected"
 msgstr "Sin imagen seleccionada"
 
 #: src/Admin/class-assets.php:94
-#: src/Admin/class-campaignformpage.php:622
-#: src/Admin/class-campaignformpage.php:626
+#: src/Admin/class-campaignformpage.php:630
+#: src/Admin/class-campaignformpage.php:634
 msgid "Selected image for the campaign"
 msgstr "Imagen seleccionada para la campaña"
 
 #: src/Admin/class-assets.php:95
-#: src/Admin/class-campaignformpage.php:1243
+#: src/Admin/class-campaignformpage.php:1251
 msgid "Edit locations"
 msgstr "Editar ubicaciones"
 
 #: src/Admin/class-assets.php:96
-#: src/Admin/class-campaignformpage.php:1243
-#: src/Admin/class-campaignformpage.php:1258
+#: src/Admin/class-campaignformpage.php:1251
+#: src/Admin/class-campaignformpage.php:1266
 msgid "Select locations"
 msgstr "Seleccionar ubicaciones"
 
@@ -117,7 +113,7 @@ msgid "Learn more"
 msgstr "Ver más"
 
 #: src/Admin/class-assets.php:108
-#: src/Admin/class-campaignformpage.php:1350
+#: src/Admin/class-campaignformpage.php:1358
 msgid "No button"
 msgstr "Sin botón"
 
@@ -130,14 +126,14 @@ msgid "Review this field before saving."
 msgstr "Revisa este campo para poder guardar."
 
 #: src/Admin/class-assets.php:111
-#: src/Admin/class-campaignformpage.php:579
+#: src/Admin/class-campaignformpage.php:587
 #: src/Service/class-visualstyleservice.php:80
 msgid "Automatic"
 msgstr "Automático"
 
 #: src/Admin/class-assets.php:112
-#: src/Admin/class-campaignformpage.php:1007
-#: src/Admin/class-campaignformpage.php:1359
+#: src/Admin/class-campaignformpage.php:1015
+#: src/Admin/class-campaignformpage.php:1367
 msgid "Button"
 msgstr "Botón"
 
@@ -147,13 +143,13 @@ msgid "Every time the page loads"
 msgstr "Siempre que se cargue la página"
 
 #: src/Admin/class-assets.php:114
-#: src/Admin/class-campaignformpage.php:1379
+#: src/Admin/class-campaignformpage.php:1387
 msgid "From now, no end date"
 msgstr "Desde ahora, sin fecha de fin"
 
 #. translators: 1: start date, 2: end date.
 #: src/Admin/class-assets.php:116
-#: src/Admin/class-campaignformpage.php:1385
+#: src/Admin/class-campaignformpage.php:1393
 #, php-format
 msgid "From %1$s to %2$s"
 msgstr "Del %1$s al %2$s"
@@ -166,7 +162,7 @@ msgstr "Desde %s"
 
 #. translators: %s: end date.
 #: src/Admin/class-assets.php:120
-#: src/Admin/class-campaignformpage.php:1401
+#: src/Admin/class-campaignformpage.php:1409
 #, php-format
 msgid "Until %s"
 msgstr "Hasta %s"
@@ -204,8 +200,8 @@ msgstr[0] "y %d más"
 msgstr[1] "y %d más"
 
 #: src/Admin/class-assets.php:130
-#: src/Admin/class-campaignformpage.php:1355
-#: src/Admin/class-campaignformpage.php:1438
+#: src/Admin/class-campaignformpage.php:1363
+#: src/Admin/class-campaignformpage.php:1446
 #: src/Service/class-campaignpresetservice.php:61
 msgid "Book appointment"
 msgstr "Reservar cita"
@@ -215,7 +211,7 @@ msgid "The button is shown as a reference, but it will not navigate until you ad
 msgstr "El botón se muestra como referencia, pero no navegará hasta que añadas un enlace."
 
 #: src/Admin/class-assets.php:132
-#: src/Admin/class-campaignformpage.php:1089
+#: src/Admin/class-campaignformpage.php:1097
 msgid "The button is shown as a reference and does not navigate in this view."
 msgstr "El botón se muestra como referencia y no navega en esta vista."
 
@@ -232,414 +228,410 @@ msgstr "No tienes permisos para guardar campañas."
 msgid "The session has expired. Please try again."
 msgstr "La sesión ha caducado. Vuelve a intentarlo."
 
-#: src/Admin/class-campaignformpage.php:305
-msgid "The campaign you are trying to save does not exist or does not belong to BellePopups."
-msgstr "La campaña que intentas guardar no existe o no pertenece a BellePopups."
-
-#: src/Admin/class-campaignformpage.php:402
-#: src/PostType/class-campaignposttype.php:189
+#: src/Admin/class-campaignformpage.php:410
+#: src/PostType/class-campaignposttype.php:193
 msgid "Edit campaign"
 msgstr "Editar campaña"
 
 #: src/Admin/class-adminmenu.php:71
 #: src/Admin/class-adminmenu.php:72
-#: src/Admin/class-campaignformpage.php:402
+#: src/Admin/class-campaignformpage.php:410
 #: src/Admin/class-campaignspage.php:166
 #: src/Admin/class-campaignspage.php:185
 #: src/Admin/class-welcomepage.php:66
 msgid "Create campaign"
 msgstr "Crear campaña"
 
-#: src/Admin/class-campaignformpage.php:409
+#: src/Admin/class-campaignformpage.php:417
 msgid "Edit visual campaign"
 msgstr "Editar campaña visual"
 
-#: src/Admin/class-campaignformpage.php:409
+#: src/Admin/class-campaignformpage.php:417
 msgid "Create visual campaign"
 msgstr "Crear campaña visual"
 
-#: src/Admin/class-campaignformpage.php:410
+#: src/Admin/class-campaignformpage.php:418
 msgid "popup, banner, or notice."
 msgstr "popup, banner o aviso."
 
-#: src/Admin/class-campaignformpage.php:412
+#: src/Admin/class-campaignformpage.php:420
 msgid "Define message, design, and publication."
 msgstr "Define mensaje, diseño y publicación."
 
-#: src/Admin/class-campaignformpage.php:416
-#: src/Admin/class-campaignformpage.php:1643
+#: src/Admin/class-campaignformpage.php:424
+#: src/Admin/class-campaignformpage.php:1661
 #: src/Admin/class-campaignpresetspage.php:55
 msgid "Back to campaigns"
 msgstr "Volver a campañas"
 
-#: src/Admin/class-campaignformpage.php:424
-#: src/Admin/class-campaignformpage.php:486
+#: src/Admin/class-campaignformpage.php:432
+#: src/Admin/class-campaignformpage.php:494
 msgid "Content"
 msgstr "Contenido"
 
-#: src/Admin/class-campaignformpage.php:488
+#: src/Admin/class-campaignformpage.php:496
 msgid "Message and button."
 msgstr "Mensaje y botón."
 
-#: src/Admin/class-campaignformpage.php:504
+#: src/Admin/class-campaignformpage.php:512
 msgid "Optional top label"
 msgstr "Etiqueta superior opcional"
 
-#: src/Admin/class-campaignformpage.php:507
+#: src/Admin/class-campaignformpage.php:515
 msgid "The top bar, bottom bar, and compact notice do not display this label."
 msgstr "La barra superior, la barra inferior y el aviso compacto no muestran esta etiqueta."
 
-#: src/Admin/class-campaignformpage.php:496
+#: src/Admin/class-campaignformpage.php:504
 msgid "Internal campaign name"
 msgstr "Nombre interno de la campaña"
 
-#: src/Admin/class-campaignformpage.php:498
+#: src/Admin/class-campaignformpage.php:506
 msgid "Only you will see it in the panel."
 msgstr "Solo tú lo verás en el panel."
 
-#: src/Admin/class-campaignformpage.php:511
+#: src/Admin/class-campaignformpage.php:519
 msgid "Message the customer will see"
 msgstr "Mensaje que verá el cliente"
 
-#: src/Admin/class-campaignformpage.php:512
+#: src/Admin/class-campaignformpage.php:520
 msgid "Example: 20% off your next purchase"
 msgstr "Ejemplo: 20% de descuento en tu próxima compra"
 
-#: src/Admin/class-campaignformpage.php:516
+#: src/Admin/class-campaignformpage.php:524
 msgid "Optional support phrase"
 msgstr "Frase de apoyo opcional"
 
-#: src/Admin/class-campaignformpage.php:517
+#: src/Admin/class-campaignformpage.php:525
 msgid "Example: Valid while stocks last"
 msgstr "Ejemplo: Oferta válida hasta agotar existencias"
 
-#: src/Admin/class-campaignformpage.php:518
+#: src/Admin/class-campaignformpage.php:526
 msgid "Some compact formats, such as the top and bottom bars and compact notice, do not display this text."
 msgstr "Algunos formatos compactos, como la barra superior, la barra inferior y el aviso compacto, no muestran esta frase."
 
-#: src/Admin/class-campaignformpage.php:1206
+#: src/Admin/class-campaignformpage.php:1214
 msgid "Previous"
 msgstr "Anterior"
 
-#: src/Admin/class-campaignformpage.php:1206
+#: src/Admin/class-campaignformpage.php:1214
 msgid "Next"
 msgstr "Siguiente"
 
-#: src/Admin/class-campaignformpage.php:1207
+#: src/Admin/class-campaignformpage.php:1215
 msgid "Go to the previous step"
 msgstr "Ir al paso anterior"
 
-#: src/Admin/class-campaignformpage.php:1207
+#: src/Admin/class-campaignformpage.php:1215
 msgid "Go to the next step"
 msgstr "Ir al paso siguiente"
 
-#: src/Admin/class-campaignformpage.php:526
+#: src/Admin/class-campaignformpage.php:534
 msgid "Button text"
 msgstr "Texto del botón"
 
-#: src/Admin/class-campaignformpage.php:533
+#: src/Admin/class-campaignformpage.php:541
 msgid "Show button"
 msgstr "Mostrar botón"
 
-#: src/Admin/class-campaignformpage.php:538
+#: src/Admin/class-campaignformpage.php:546
 msgid "Quick suggestions"
 msgstr "Sugerencias rápidas"
 
-#: src/Admin/class-campaignformpage.php:549
+#: src/Admin/class-campaignformpage.php:557
 msgid "Button link"
 msgstr "Enlace del botón"
 
-#: src/Admin/class-campaignformpage.php:551
+#: src/Admin/class-campaignformpage.php:559
 msgid "Open button link in"
 msgstr "Abrir enlace del botón en"
 
-#: src/Admin/class-campaignformpage.php:553
+#: src/Admin/class-campaignformpage.php:561
 msgid "Same tab"
 msgstr "La misma pestaña"
 
-#: src/Admin/class-campaignformpage.php:554
+#: src/Admin/class-campaignformpage.php:562
 msgid "New tab"
 msgstr "Una pestaña nueva"
 
-#: src/Admin/class-campaignformpage.php:560
+#: src/Admin/class-campaignformpage.php:568
 msgid "Enable “Show button” to edit these options."
 msgstr "Activa «Mostrar botón» para editar estas opciones."
 
-#: src/Admin/class-campaignformpage.php:425
-#: src/Admin/class-campaignformpage.php:571
+#: src/Admin/class-campaignformpage.php:433
+#: src/Admin/class-campaignformpage.php:579
 msgid "Visual format"
 msgstr "Formato visual"
 
-#: src/Admin/class-campaignformpage.php:581
+#: src/Admin/class-campaignformpage.php:589
 msgid "Notice type"
 msgstr "Tipo de aviso"
 
-#: src/Admin/class-campaignformpage.php:969
-#: src/Admin/class-campaignformpage.php:999
+#: src/Admin/class-campaignformpage.php:977
+#: src/Admin/class-campaignformpage.php:1007
 msgid "Status"
 msgstr "Estado"
 
-#: src/Admin/class-campaignformpage.php:889
+#: src/Admin/class-campaignformpage.php:897
 msgid "Devices"
 msgstr "Dispositivos"
 
-#: src/Admin/class-campaignformpage.php:897
+#: src/Admin/class-campaignformpage.php:905
 msgid "All, mobile, or desktop."
 msgstr "Todos, móvil o escritorio."
 
-#: src/Admin/class-campaignformpage.php:426
-#: src/Admin/class-campaignformpage.php:607
+#: src/Admin/class-campaignformpage.php:434
+#: src/Admin/class-campaignformpage.php:615
 msgid "Image and design"
 msgstr "Imagen y diseño"
 
-#: src/Admin/class-campaignformpage.php:609
+#: src/Admin/class-campaignformpage.php:617
 msgid "Optional image."
 msgstr "Imagen opcional."
 
 #: src/Admin/class-assets.php:93
-#: src/Admin/class-campaignformpage.php:627
-#: src/Admin/class-campaignformpage.php:1004
+#: src/Admin/class-campaignformpage.php:635
+#: src/Admin/class-campaignformpage.php:1012
 #: src/Service/class-campaignimageservice.php:35
 msgid "No image"
 msgstr "Sin imagen"
 
-#: src/Admin/class-campaignformpage.php:633
-#: src/Admin/class-campaignformpage.php:1003
+#: src/Admin/class-campaignformpage.php:641
+#: src/Admin/class-campaignformpage.php:1011
 msgid "Image"
 msgstr "Imagen"
 
-#: src/Admin/class-campaignformpage.php:634
+#: src/Admin/class-campaignformpage.php:642
 msgid "Optional."
 msgstr "Opcional."
 
-#: src/Admin/class-campaignformpage.php:641
+#: src/Admin/class-campaignformpage.php:649
 msgid "Remove"
 msgstr "Quitar"
 
-#: src/Admin/class-campaignformpage.php:691
+#: src/Admin/class-campaignformpage.php:699
 msgid "Horizontal image position"
 msgstr "Posición horizontal de la imagen"
 
-#: src/Admin/class-campaignformpage.php:695
-#: src/Admin/class-campaignformpage.php:732
+#: src/Admin/class-campaignformpage.php:703
+#: src/Admin/class-campaignformpage.php:740
 #: src/Service/class-campaignimageservice.php:151
 msgid "Left"
 msgstr "Izquierda"
 
-#: src/Admin/class-campaignformpage.php:695
-#: src/Admin/class-campaignformpage.php:704
-#: src/Admin/class-campaignformpage.php:732
-#: src/Admin/class-campaignformpage.php:741
+#: src/Admin/class-campaignformpage.php:703
+#: src/Admin/class-campaignformpage.php:712
+#: src/Admin/class-campaignformpage.php:740
+#: src/Admin/class-campaignformpage.php:749
 msgid "Center"
 msgstr "Centro"
 
-#: src/Admin/class-campaignformpage.php:695
-#: src/Admin/class-campaignformpage.php:732
+#: src/Admin/class-campaignformpage.php:703
+#: src/Admin/class-campaignformpage.php:740
 #: src/Service/class-campaignimageservice.php:154
 msgid "Right"
 msgstr "Derecha"
 
-#: src/Admin/class-campaignformpage.php:700
+#: src/Admin/class-campaignformpage.php:708
 msgid "Vertical image position"
 msgstr "Posición vertical de la imagen"
 
-#: src/Admin/class-campaignformpage.php:704
-#: src/Admin/class-campaignformpage.php:741
+#: src/Admin/class-campaignformpage.php:712
+#: src/Admin/class-campaignformpage.php:749
 msgid "Top"
 msgstr "Arriba"
 
-#: src/Admin/class-campaignformpage.php:704
-#: src/Admin/class-campaignformpage.php:741
+#: src/Admin/class-campaignformpage.php:712
+#: src/Admin/class-campaignformpage.php:749
 msgid "Bottom"
 msgstr "Abajo"
 
-#: src/Admin/class-campaignformpage.php:752
+#: src/Admin/class-campaignformpage.php:760
 msgid "Darken image"
 msgstr "Oscurecer imagen"
 
-#: src/Admin/class-campaignformpage.php:756
+#: src/Admin/class-campaignformpage.php:764
 msgid "Improves readability."
 msgstr "Mejora la lectura."
 
-#: src/Admin/class-campaignformpage.php:757
-#: src/Admin/class-campaignformpage.php:775
+#: src/Admin/class-campaignformpage.php:765
+#: src/Admin/class-campaignformpage.php:783
 msgid "Available only with a background image."
 msgstr "Disponible solo con imagen de fondo."
 
-#: src/Admin/class-campaignformpage.php:764
+#: src/Admin/class-campaignformpage.php:772
 msgid "Overlay color"
 msgstr "Color de la capa superpuesta"
 
-#: src/Admin/class-campaignformpage.php:427
-#: src/Admin/class-campaignformpage.php:786
+#: src/Admin/class-campaignformpage.php:435
+#: src/Admin/class-campaignformpage.php:794
 msgid "Colors and borders"
 msgstr "Colores y bordes"
 
-#: src/Admin/class-campaignformpage.php:788
+#: src/Admin/class-campaignformpage.php:796
 msgid "Palette, corners, and button shape."
 msgstr "Paleta, esquinas y forma del botón."
 
-#: src/Admin/class-campaignformpage.php:795
+#: src/Admin/class-campaignformpage.php:803
 msgid "Background color"
 msgstr "Color de fondo"
 
-#: src/Admin/class-campaignformpage.php:796
+#: src/Admin/class-campaignformpage.php:804
 msgid "Title color"
 msgstr "Color del título"
 
-#: src/Admin/class-campaignformpage.php:797
+#: src/Admin/class-campaignformpage.php:805
 msgid "Text color"
 msgstr "Color del texto"
 
-#: src/Admin/class-campaignformpage.php:798
+#: src/Admin/class-campaignformpage.php:806
 msgid "Button color"
 msgstr "Color del botón"
 
-#: src/Admin/class-campaignformpage.php:813
+#: src/Admin/class-campaignformpage.php:821
 msgid "Close X color"
 msgstr "Color de la X de cierre"
 
-#: src/Admin/class-campaignformpage.php:825
+#: src/Admin/class-campaignformpage.php:833
 msgid "Corner shape"
 msgstr "Forma de las esquinas"
 
-#: src/Admin/class-campaignformpage.php:837
-#: src/Admin/class-campaignformpage.php:840
+#: src/Admin/class-campaignformpage.php:845
+#: src/Admin/class-campaignformpage.php:848
 msgid "Button shape"
 msgstr "Forma del botón"
 
-#: src/Admin/class-campaignformpage.php:428
-#: src/Admin/class-campaignformpage.php:863
+#: src/Admin/class-campaignformpage.php:436
+#: src/Admin/class-campaignformpage.php:871
 msgid "Where and when"
 msgstr "Dónde y cuándo"
 
-#: src/Admin/class-campaignformpage.php:873
+#: src/Admin/class-campaignformpage.php:881
 msgid "Where it appears"
 msgstr "Dónde se muestra"
 
-#: src/Admin/class-campaignformpage.php:904
+#: src/Admin/class-campaignformpage.php:912
 msgid "Start date"
 msgstr "Fecha de inicio"
 
-#: src/Admin/class-campaignformpage.php:907
+#: src/Admin/class-campaignformpage.php:915
 msgid "Empty: from now."
 msgstr "Vacía: desde ahora."
 
-#: src/Admin/class-campaignformpage.php:911
+#: src/Admin/class-campaignformpage.php:919
 msgid "End date"
 msgstr "Fecha de fin"
 
-#: src/Admin/class-campaignformpage.php:914
+#: src/Admin/class-campaignformpage.php:922
 msgid "Empty: no end date."
 msgstr "Vacía: sin fin."
 
-#: src/Admin/class-campaignformpage.php:919
+#: src/Admin/class-campaignformpage.php:927
 msgid "When it appears"
 msgstr "Cuándo aparece"
 
-#: src/Admin/class-campaignformpage.php:929
+#: src/Admin/class-campaignformpage.php:937
 msgid "Delaying usually feels less intrusive."
 msgstr "Retrasar suele molestar menos."
 
-#: src/Admin/class-campaignformpage.php:934
+#: src/Admin/class-campaignformpage.php:942
 msgid "Delay seconds"
 msgstr "Segundos de espera"
 
-#: src/Admin/class-campaignformpage.php:939
+#: src/Admin/class-campaignformpage.php:947
 msgid "Scroll percentage"
 msgstr "Porcentaje de scroll"
 
-#: src/Admin/class-campaignformpage.php:941
+#: src/Admin/class-campaignformpage.php:949
 msgid "Recommended: 40%."
 msgstr "Recomendado: 40%."
 
-#: src/Admin/class-campaignformpage.php:948
+#: src/Admin/class-campaignformpage.php:956
 msgid "How often to show again"
 msgstr "Cada cuánto volver a mostrar"
 
-#: src/Admin/class-campaignformpage.php:958
+#: src/Admin/class-campaignformpage.php:966
 msgid "Avoid showing it too often."
 msgstr "Evita repetirlo demasiado."
 
-#: src/Admin/class-campaignformpage.php:962
+#: src/Admin/class-campaignformpage.php:970
 msgid "Days before showing again"
 msgstr "Días sin volver a mostrar"
 
-#: src/Admin/class-campaignformpage.php:573
-#: src/Admin/class-campaignformpage.php:995
+#: src/Admin/class-campaignformpage.php:581
+#: src/Admin/class-campaignformpage.php:1003
 #: src/Admin/class-campaignspage.php:275
 msgid "Type"
 msgstr "Tipo"
 
-#: src/Admin/class-campaignformpage.php:1004
+#: src/Admin/class-campaignformpage.php:1012
 msgid "With image"
 msgstr "Con imagen"
 
-#: src/Admin/class-campaignformpage.php:1015
+#: src/Admin/class-campaignformpage.php:1023
 msgid "Location"
 msgstr "Ubicación"
 
-#: src/Admin/class-campaignformpage.php:1011
+#: src/Admin/class-campaignformpage.php:1019
 #: src/Admin/class-campaignspage.php:277
 msgid "Device"
 msgstr "Dispositivo"
 
-#: src/Admin/class-campaignformpage.php:1019
+#: src/Admin/class-campaignformpage.php:1027
 #: src/Admin/class-campaignspage.php:280
 #: src/Service/class-campaignpresetservice.php:197
 msgid "Schedule"
 msgstr "Programación"
 
-#: src/Admin/class-campaignformpage.php:1023
+#: src/Admin/class-campaignformpage.php:1031
 #: src/Admin/class-campaignspage.php:278
 msgid "Appearance timing"
 msgstr "Aparición"
 
-#: src/Admin/class-campaignformpage.php:1027
+#: src/Admin/class-campaignformpage.php:1035
 #: src/Admin/class-campaignspage.php:279
 msgid "Frequency"
 msgstr "Frecuencia"
 
-#: src/Admin/class-campaignformpage.php:983
+#: src/Admin/class-campaignformpage.php:991
 msgid "Save campaign"
 msgstr "Guardar campaña"
 
-#: src/Admin/class-campaignformpage.php:990
+#: src/Admin/class-campaignformpage.php:998
 #: src/Admin/class-campaignspage.php:192
 msgid "Campaign summary"
 msgstr "Resumen de campañas"
 
-#: src/Admin/class-campaignformpage.php:992
+#: src/Admin/class-campaignformpage.php:1000
 #: src/Admin/class-campaignspage.php:217
 msgid "Summary"
 msgstr "Resumen"
 
-#: src/Admin/class-campaignformpage.php:443
-#: src/Admin/class-campaignformpage.php:1035
-#: src/Admin/class-campaignformpage.php:1113
+#: src/Admin/class-campaignformpage.php:451
+#: src/Admin/class-campaignformpage.php:1043
+#: src/Admin/class-campaignformpage.php:1121
 #: src/Admin/class-campaignpresetspage.php:128
 #: src/Admin/class-campaignspage.php:290
 #: src/Admin/class-campaignspage.php:385
 msgid "Preview"
 msgstr "Vista previa"
 
-#: src/Admin/class-campaignformpage.php:1036
+#: src/Admin/class-campaignformpage.php:1044
 msgid "Preview size"
 msgstr "Tamaño de la vista previa"
 
-#: src/Admin/class-campaignformpage.php:1037
+#: src/Admin/class-campaignformpage.php:1045
 msgid "Desktop preview"
 msgstr "Vista previa de escritorio"
 
-#: src/Admin/class-campaignformpage.php:1050
+#: src/Admin/class-campaignformpage.php:1058
 msgid "Mobile preview"
 msgstr "Vista previa móvil"
 
-#: src/Admin/class-campaignformpage.php:1067
+#: src/Admin/class-campaignformpage.php:1075
 msgid "Check how your campaign will look while you prepare it."
 msgstr "Comprueba cómo se verá tu campaña mientras la preparas."
 
-#: src/Admin/class-campaignformpage.php:1120
+#: src/Admin/class-campaignformpage.php:1128
 #: src/Admin/class-campaignpresetspage.php:235
 #: src/Admin/class-campaignspage.php:392
 msgid "Close preview"
@@ -650,77 +642,77 @@ msgstr "Cerrar vista previa"
 msgid "Message for your clients"
 msgstr "Mensaje para tus clientes"
 
-#: src/Admin/class-campaignformpage.php:1093
+#: src/Admin/class-campaignformpage.php:1101
 msgid "Test campaign"
 msgstr "Probar campaña"
 
-#: src/Admin/class-campaignformpage.php:1095
+#: src/Admin/class-campaignformpage.php:1103
 msgid "Check how the campaign will appear without leaving the panel."
 msgstr "Comprueba cómo aparecerá la campaña sin salir del panel."
 
-#: src/Admin/class-campaignformpage.php:1119
+#: src/Admin/class-campaignformpage.php:1127
 msgid "Test view"
 msgstr "Vista de prueba"
 
-#: src/Admin/class-campaignformpage.php:1228
+#: src/Admin/class-campaignformpage.php:1236
 #: src/Admin/class-campaignspage.php:509
 msgid "Specific locations"
 msgstr "Ubicaciones concretas"
 
 #. translators: %d: selected location count.
-#: src/Admin/class-campaignformpage.php:1233
+#: src/Admin/class-campaignformpage.php:1241
 #, php-format
 msgid "%d selected"
 msgid_plural "%d selected"
 msgstr[0] "%d seleccionadas"
 msgstr[1] "%d seleccionadas"
 
-#: src/Admin/class-campaignformpage.php:1239
+#: src/Admin/class-campaignformpage.php:1247
 msgid "Search and select the pages, posts, or content where this rule should apply."
 msgstr "Busca y selecciona las páginas, entradas o contenidos donde debe aplicarse esta regla."
 
-#: src/Admin/class-campaignformpage.php:1261
+#: src/Admin/class-campaignformpage.php:1269
 msgid "Close location selector"
 msgstr "Cerrar selector de ubicaciones"
 
-#: src/Admin/class-campaignformpage.php:1265
+#: src/Admin/class-campaignformpage.php:1273
 msgid "Search location"
 msgstr "Buscar ubicación"
 
-#: src/Admin/class-campaignformpage.php:1266
+#: src/Admin/class-campaignformpage.php:1274
 msgid "Search location..."
 msgstr "Buscar ubicación..."
 
-#: src/Admin/class-campaignformpage.php:1269
+#: src/Admin/class-campaignformpage.php:1277
 msgid "Content types"
 msgstr "Tipos de contenido"
 
 #. translators: %d: content id.
-#: src/Admin/class-campaignformpage.php:1289
+#: src/Admin/class-campaignformpage.php:1297
 #, php-format
 msgid "Content #%d"
 msgstr "Contenido #%d"
 
-#: src/Admin/class-campaignformpage.php:1301
+#: src/Admin/class-campaignformpage.php:1309
 msgid "No results in this content type."
 msgstr "No hay resultados en este tipo de contenido."
 
-#: src/Admin/class-campaignformpage.php:1308
+#: src/Admin/class-campaignformpage.php:1316
 msgid "Cancel"
 msgstr "Cancelar"
 
-#: src/Admin/class-campaignformpage.php:1309
+#: src/Admin/class-campaignformpage.php:1317
 msgid "Apply selection"
 msgstr "Aplicar selección"
 
 #. translators: 1: button shape, 2: button text.
-#: src/Admin/class-campaignformpage.php:1363
+#: src/Admin/class-campaignformpage.php:1371
 #, php-format
 msgid "%1$s · %2$s"
 msgstr "%1$s · %2$s"
 
 #. translators: %s: campaign start date.
-#: src/Admin/class-campaignformpage.php:1394
+#: src/Admin/class-campaignformpage.php:1402
 #: src/Admin/class-campaignspage.php:602
 #, php-format
 msgid "From %s"
@@ -731,53 +723,49 @@ msgstr "Desde el %s"
 msgid "Whole website"
 msgstr "Toda la web"
 
-#: src/Admin/class-campaignformpage.php:1439
+#: src/Admin/class-campaignformpage.php:1447
 #: src/Service/class-campaignpresetservice.php:230
 msgid "Request information"
 msgstr "Pedir información"
 
-#: src/Admin/class-campaignformpage.php:1440
+#: src/Admin/class-campaignformpage.php:1448
 msgid "View services"
 msgstr "Ver servicios"
 
-#: src/Admin/class-campaignformpage.php:1441
+#: src/Admin/class-campaignformpage.php:1449
 #: src/Service/class-campaignpresetservice.php:254
 msgid "View treatments"
 msgstr "Ver tratamientos"
 
-#: src/Admin/class-campaignformpage.php:1442
+#: src/Admin/class-campaignformpage.php:1450
 #: src/Service/class-campaignpresetservice.php:135
 msgid "Buy gift card"
 msgstr "Comprar bono"
 
-#: src/Admin/class-campaignformpage.php:1443
+#: src/Admin/class-campaignformpage.php:1451
 #: src/Service/class-campaignpresetservice.php:159
 msgid "View course"
 msgstr "Ver curso"
 
-#: src/Admin/class-campaignformpage.php:1444
+#: src/Admin/class-campaignformpage.php:1452
 msgid "Request assessment"
 msgstr "Solicitar valoración"
 
-#: src/Admin/class-campaignformpage.php:1445
+#: src/Admin/class-campaignformpage.php:1453
 msgid "Contact"
 msgstr "Contactar"
 
-#: src/Admin/class-campaignformpage.php:1608
+#: src/Admin/class-campaignformpage.php:1616
 msgid "Campaign saved successfully."
 msgstr "Campaña guardada correctamente."
 
-#: src/Admin/class-campaignformpage.php:1616
+#: src/Admin/class-campaignformpage.php:1624
 msgid "Template applied. Review the message, add the button link, and save the campaign when it is ready."
 msgstr "Plantilla aplicada. Revisa el mensaje, añade el enlace del botón y guarda la campaña cuando esté lista."
 
-#: src/Admin/class-campaignformpage.php:1640
+#: src/Admin/class-campaignformpage.php:1648
 msgid "Campaign not found"
 msgstr "Campaña no encontrada"
-
-#: src/Admin/class-campaignformpage.php:1641
-msgid "The campaign you are trying to edit does not exist or does not belong to BellePopups."
-msgstr "La campaña que intentas editar no existe o no pertenece a BellePopups."
 
 #: src/Admin/class-campaignpresetspage.php:49
 msgid "Ready-to-use templates"
@@ -1066,21 +1054,13 @@ msgstr "La campaña no existe o no tienes permiso para modificarla."
 msgid "You already have an active campaign for the same location, device, and period. Change these settings or pause the existing campaign before activating this one."
 msgstr "Ya tienes una campaña activa para la misma ubicación, dispositivo y periodo. Cambia estos ajustes o pausa la campaña existente antes de activar esta."
 
-#: src/Admin/class-welcomepage.php:49
-msgid "Belle"
-msgstr "Belle"
-
-#: src/Admin/class-welcomepage.php:49
-msgid "Popups"
-msgstr "Popups"
-
 #: src/Admin/class-welcomepage.php:54
 msgid "Simple popups, banners, and notices"
-msgstr "Popups, banners y avisos sencillos"
+msgstr "Ventanas emergentes, banners y avisos sencillos"
 
 #: src/Admin/class-welcomepage.php:56
 msgid "Popups, banners, and notices"
-msgstr "Popups, banners y avisos"
+msgstr "Ventanas emergentes, banners y avisos"
 
 #: src/Admin/class-welcomepage.php:57
 msgid "for aesthetics and beauty."
@@ -1094,7 +1074,7 @@ msgstr "Crea avisos visuales para reservas, promociones, bonos regalo, cursos y 
 msgid "View templates"
 msgstr "Ver plantillas"
 
-#: src/PostType/class-campaignposttype.php:192
+#: src/PostType/class-campaignposttype.php:196
 msgid "View campaigns"
 msgstr "Ver campañas"
 
@@ -1111,90 +1091,86 @@ msgstr "Oferta válida hasta el 31 de agosto."
 msgid "Book now"
 msgstr "Reservar ahora"
 
-#: src/Admin/class-campaignformpage.php:1081
+#: src/Admin/class-campaignformpage.php:1089
 #: src/Frontend/class-campaignrenderer.php:242
 msgid "Close campaign"
 msgstr "Cerrar campaña"
 
-#: src/PostType/class-campaignposttype.php:153
-msgid "Internal visual campaigns for BellePopups."
-msgstr "Campañas visuales internas de BellePopups."
-
-#: src/PostType/class-campaignposttype.php:185
+#: src/PostType/class-campaignposttype.php:189
 msgctxt "post type general name"
 msgid "Campaigns"
 msgstr "Campañas"
 
-#: src/PostType/class-campaignposttype.php:186
+#: src/PostType/class-campaignposttype.php:190
 msgctxt "post type singular name"
 msgid "Campaign"
 msgstr "Campaña"
 
-#: src/PostType/class-campaignposttype.php:187
+#: src/PostType/class-campaignposttype.php:191
 msgid "Add campaign"
 msgstr "Añadir campaña"
 
-#: src/PostType/class-campaignposttype.php:188
+#: src/PostType/class-campaignposttype.php:192
 msgid "Add new campaign"
 msgstr "Añadir nueva campaña"
 
-#: src/PostType/class-campaignposttype.php:190
+#: src/PostType/class-campaignposttype.php:194
 msgid "New campaign"
 msgstr "Nueva campaña"
 
-#: src/PostType/class-campaignposttype.php:191
+#: src/PostType/class-campaignposttype.php:195
 msgid "View campaign"
 msgstr "Ver campaña"
 
-#: src/PostType/class-campaignposttype.php:193
+#: src/PostType/class-campaignposttype.php:197
 msgid "Search campaigns"
 msgstr "Buscar campañas"
 
-#: src/PostType/class-campaignposttype.php:194
+#: src/PostType/class-campaignposttype.php:198
 msgid "No campaigns yet."
 msgstr "No hay campañas todavía."
 
-#: src/PostType/class-campaignposttype.php:195
+#: src/PostType/class-campaignposttype.php:199
 msgid "No campaigns in the trash."
 msgstr "No hay campañas en la papelera."
 
-#: src/PostType/class-campaignposttype.php:196
+#: src/PostType/class-campaignposttype.php:200
 msgid "All campaigns"
 msgstr "Todas las campañas"
 
-#: src/PostType/class-campaignposttype.php:197
+#: src/PostType/class-campaignposttype.php:201
 msgid "Campaign archives"
 msgstr "Archivo de campañas"
 
-#: src/PostType/class-campaignposttype.php:198
+#: src/PostType/class-campaignposttype.php:202
 msgid "Campaign attributes"
 msgstr "Atributos de campaña"
 
-#: src/PostType/class-campaignposttype.php:199
+#: src/PostType/class-campaignposttype.php:203
 msgid "Insert into campaign"
 msgstr "Insertar en la campaña"
 
-#: src/PostType/class-campaignposttype.php:200
+#: src/PostType/class-campaignposttype.php:204
 msgid "Uploaded to this campaign"
 msgstr "Subido a esta campaña"
 
-#: src/PostType/class-campaignposttype.php:201
+#: src/PostType/class-campaignposttype.php:205
 msgid "Filter campaigns"
 msgstr "Filtrar campañas"
 
-#: src/PostType/class-campaignposttype.php:202
+#: src/PostType/class-campaignposttype.php:206
 msgid "Campaign navigation"
 msgstr "Navegación de campañas"
 
-#: src/PostType/class-campaignposttype.php:203
+#: src/PostType/class-campaignposttype.php:207
 msgid "Campaign list"
 msgstr "Lista de campañas"
 
-#: src/PostType/class-campaignposttype.php:204
+#: src/PostType/class-campaignposttype.php:208
 msgid "Campaign published."
 msgstr "Campaña publicada."
 
-#: src/PostType/class-campaignposttype.php:205
+#: src/PostType/class-campaignposttype.php:209
 msgid "Campaign updated."
 msgstr "Campaña actualizada."
 
@@ -1540,7 +1516,7 @@ msgstr "Escritorio"
 msgid "Mobile only"
 msgstr "Solo móvil"
 
-#: src/Admin/class-campaignformpage.php:674
+#: src/Admin/class-campaignformpage.php:682
 #: src/Service/class-devicerulesservice.php:37
 msgid "Mobile"
 msgstr "Móvil"
@@ -1604,33 +1580,23 @@ msgstr "Píldora"
 msgid "My campaigns"
 msgstr "Mis campañas"
 
-#: src/Admin/class-campaignformpage.php:451
+#: src/Admin/class-campaignformpage.php:459
 msgid "Campaign editor sections"
 msgstr "Secciones del editor de campaña"
 
 #. translators: 1: current editor step number, 2: total editor steps, 3: editor step label.
-#: src/Admin/class-campaignformpage.php:458
+#: src/Admin/class-campaignformpage.php:466
 #, php-format
 msgid "Step %1$d of %2$d: %3$s"
 msgstr "Paso %1$d de %2$d: %3$s"
 
-#: src/Frontend/class-previewcontroller.php:96
+#: src/Frontend/class-previewcontroller.php:101
 msgid "You are not allowed to preview this campaign."
 msgstr "No tienes permisos para previsualizar esta campaña."
 
-#: src/Frontend/class-previewcontroller.php:96
-#: src/Frontend/class-previewcontroller.php:102
-#: src/Frontend/class-previewcontroller.php:117
-msgid "BellePopups preview"
-msgstr "Vista previa de BellePopups"
-
-#: src/Frontend/class-previewcontroller.php:102
+#: src/Frontend/class-previewcontroller.php:107
 msgid "Campaign not found."
 msgstr "Campaña no encontrada."
-
-#: src/Frontend/class-previewcontroller.php:121
-msgid "BellePopups isolated preview"
-msgstr "Vista previa aislada de BellePopups"
 
 #: src/Admin/class-assets.php:142
 msgid "Previous month"
@@ -1640,43 +1606,43 @@ msgstr "Mes anterior"
 msgid "Next month"
 msgstr "Mes siguiente"
 
-#: src/Admin/class-campaignformpage.php:1082
+#: src/Admin/class-campaignformpage.php:1090
 msgid "Live campaign preview"
 msgstr "Vista previa de la campaña en tiempo real"
 
-#: src/Admin/class-campaignformpage.php:497
+#: src/Admin/class-campaignformpage.php:505
 msgid "Example: August facial promotion"
 msgstr "Ejemplo: Promoción facial de agosto"
 
-#: src/Admin/class-campaignformpage.php:505
+#: src/Admin/class-campaignformpage.php:513
 msgid "Example: Special offer"
 msgstr "Ejemplo: Oferta especial"
 
-#: src/Admin/class-campaignformpage.php:506
+#: src/Admin/class-campaignformpage.php:514
 msgid "Appears above the title."
 msgstr "Aparece encima del título."
 
-#: src/Admin/class-campaignformpage.php:537
+#: src/Admin/class-campaignformpage.php:545
 msgid "Example: Book appointment"
 msgstr "Ejemplo: Reservar cita"
 
-#: src/Admin/class-campaignformpage.php:550
+#: src/Admin/class-campaignformpage.php:558
 msgid "Example: https://example.com/book"
 msgstr "Ejemplo: https://tuweb.es/reservar"
 
-#: src/Admin/class-campaignformpage.php:647
+#: src/Admin/class-campaignformpage.php:655
 msgid "Image placement"
 msgstr "Disposición de la imagen"
 
-#: src/Admin/class-campaignformpage.php:803
+#: src/Admin/class-campaignformpage.php:811
 msgid "Button text color"
 msgstr "Color del texto del botón"
 
-#: src/Admin/class-campaignformpage.php:865
+#: src/Admin/class-campaignformpage.php:873
 msgid "Location, devices, dates, frequency, and status."
 msgstr "Ubicación, dispositivos, fechas, frecuencia y estado."
 
-#: src/Admin/class-campaignformpage.php:883
+#: src/Admin/class-campaignformpage.php:891
 msgid "Whole website, homepage, or specific locations."
 msgstr "Toda la web, la página de inicio o ubicaciones concretas."
 
@@ -1718,15 +1684,15 @@ msgstr "Contraste correcto"
 msgid "Contrast warning: requires at least"
 msgstr "Advertencia de contraste: requiere al menos"
 
-#: src/Admin/class-campaignformpage.php:816
+#: src/Admin/class-campaignformpage.php:824
 msgid "Contrast check"
 msgstr "Comprobación de contraste"
 
-#: src/Admin/class-campaignformpage.php:1059
+#: src/Admin/class-campaignformpage.php:1067
 msgid "Mobile width"
 msgstr "Ancho móvil"
 
-#: src/Admin/class-campaignformpage.php:1060
+#: src/Admin/class-campaignformpage.php:1068
 msgid "Mobile preview width"
 msgstr "Ancho de vista previa móvil"
 
@@ -1747,12 +1713,12 @@ msgid "Enter a hexadecimal color in the format #RRGGBB."
 msgstr "Introduce un color hexadecimal con el formato #RRGGBB."
 
 #: src/Admin/class-assets.php:153
-#: src/Admin/class-campaignformpage.php:446
+#: src/Admin/class-campaignformpage.php:454
 msgid "Save draft"
 msgstr "Guardar borrador"
 
 #: src/Admin/class-assets.php:154
-#: src/Admin/class-campaignformpage.php:446
+#: src/Admin/class-campaignformpage.php:454
 msgid "Save changes"
 msgstr "Guardar cambios"
 
@@ -1761,12 +1727,12 @@ msgid "Saving..."
 msgstr "Guardando…"
 
 #: src/Admin/class-assets.php:156
-#: src/Admin/class-campaignformpage.php:1166
+#: src/Admin/class-campaignformpage.php:1174
 msgid "Draft saved."
 msgstr "Borrador guardado"
 
 #: src/Admin/class-assets.php:157
-#: src/Admin/class-campaignformpage.php:1166
+#: src/Admin/class-campaignformpage.php:1174
 msgid "Changes saved."
 msgstr "Cambios guardados"
 
@@ -1809,57 +1775,87 @@ msgstr "Ya hay un guardado en curso para este borrador."
 msgid "The campaign data is incomplete. Reload the page and try again."
 msgstr "Los datos de la campaña están incompletos. Recarga la página e inténtalo de nuevo."
 
-#: src/Admin/class-campaignformpage.php:664
+#: src/Admin/class-campaignformpage.php:672
 msgid "On narrow screens, side images automatically move above the content to keep the text readable. The selected side position is preserved on tablets and desktops."
 msgstr "En pantallas estrechas, las imágenes laterales se desplazan automáticamente encima del contenido para mantener el texto legible. La posición lateral seleccionada se conserva en tabletas y ordenadores."
 
-#: src/Admin/class-campaignformpage.php:668
-#: src/Admin/class-campaignformpage.php:669
+#: src/Admin/class-campaignformpage.php:676
+#: src/Admin/class-campaignformpage.php:677
 msgid "Image framing"
 msgstr "Encuadre de imagen"
 
-#: src/Admin/class-campaignformpage.php:671
+#: src/Admin/class-campaignformpage.php:679
 msgid "Desktop and tablet"
 msgstr "Escritorio y tableta"
 
-#: src/Admin/class-campaignformpage.php:682
+#: src/Admin/class-campaignformpage.php:690
 msgid "Image frame size"
 msgstr "Tamaño del encuadre de imagen"
 
-#: src/Admin/class-campaignformpage.php:686
+#: src/Admin/class-campaignformpage.php:694
 msgid "Controls the size of the side image while the popup has enough width."
 msgstr "Controla el tamaño de la imagen lateral mientras el popup dispone de suficiente anchura."
 
-#: src/Admin/class-campaignformpage.php:713
-#: src/Admin/class-campaignformpage.php:714
+#: src/Admin/class-campaignformpage.php:721
+#: src/Admin/class-campaignformpage.php:722
 msgid "Mobile framing currently follows the desktop and tablet settings. Change a mobile control to customize it independently."
 msgstr "El encuadre móvil usa actualmente los ajustes de escritorio y tableta. Cambia un control móvil para personalizarlo de forma independiente."
 
-#: src/Admin/class-campaignformpage.php:713
-#: src/Admin/class-campaignformpage.php:714
+#: src/Admin/class-campaignformpage.php:721
+#: src/Admin/class-campaignformpage.php:722
 msgid "Mobile framing customized"
 msgstr "Encuadre móvil personalizado"
 
-#: src/Admin/class-campaignformpage.php:719
+#: src/Admin/class-campaignformpage.php:727
 msgid "Mobile image height"
 msgstr "Altura de la imagen en móvil"
 
-#: src/Admin/class-campaignformpage.php:723
+#: src/Admin/class-campaignformpage.php:731
 msgid "Scales with the popup width and stays within safe minimum and maximum heights."
 msgstr "Se adapta al ancho del popup y se mantiene dentro de unas alturas mínima y máxima seguras."
 
-#: src/Admin/class-campaignformpage.php:728
+#: src/Admin/class-campaignformpage.php:736
 msgid "Mobile horizontal position"
 msgstr "Posición horizontal de la imagen en móvil"
 
-#: src/Admin/class-campaignformpage.php:737
+#: src/Admin/class-campaignformpage.php:745
 msgid "Mobile vertical position"
 msgstr "Posición vertical de la imagen en móvil"
 
-#: src/Admin/class-campaignformpage.php:744
+#: src/Admin/class-campaignformpage.php:752
 msgid "Reset mobile image settings"
 msgstr "Restablecer ajustes de imagen en móvil"
 
-#: src/Admin/class-campaignformpage.php:1044
+#: src/Admin/class-campaignformpage.php:1052
 msgid "Tablet preview"
 msgstr "Vista previa en tableta"
+
+#. translators: %s: product brand name.
+#: src/Admin/class-campaignformpage.php:309
+#, php-format
+msgid "The campaign you are trying to save does not exist or does not belong to %s."
+msgstr "La campaña que intentas guardar no existe o no pertenece a %s."
+
+#. translators: %s: product brand name.
+#: src/Admin/class-campaignformpage.php:1654
+#, php-format
+msgid "The campaign you are trying to edit does not exist or does not belong to %s."
+msgstr "La campaña que intentas editar no existe o no pertenece a %s."
+
+#. translators: %s: product brand name.
+#: src/Frontend/class-previewcontroller.php:96
+#, php-format
+msgid "%s preview"
+msgstr "Vista previa de %s"
+
+#. translators: %s: product brand name.
+#: src/Frontend/class-previewcontroller.php:112
+#, php-format
+msgid "%s isolated preview"
+msgstr "Vista previa aislada de %s"
+
+#. translators: %s: product brand name.
+#: src/PostType/class-campaignposttype.php:155
+#, php-format
+msgid "Internal visual campaigns for %s."
+msgstr "Campañas visuales internas de %s."

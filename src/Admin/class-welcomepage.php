@@ -37,7 +37,7 @@ final class WelcomePage {
 		);
 		?>
 		<div class="wrap bellepopups-admin bellepopups-admin--welcome">
-			<h1 class="screen-reader-text"><?php echo esc_html__( 'BellePopups', 'bellepopups' ); ?></h1>
+			<h1 class="screen-reader-text"><?php echo esc_html( BELLEPOPUPS_BRAND_NAME ); ?></h1>
 
 			<section class="bellepopups-welcome-hero" aria-labelledby="bellepopups-title">
 				<div class="bellepopups-welcome-hero__content">
@@ -45,8 +45,8 @@ final class WelcomePage {
 						<span class="bellepopups-welcome-hero__mark" aria-hidden="true">
 							<img src="<?php echo esc_url( BELLEPOPUPS_URL . 'assets/images/bellepopups-icon.png' ); ?>" alt="" />
 						</span>
-						<span class="bellepopups-welcome-hero__wordmark" aria-label="<?php echo esc_attr__( 'BellePopups', 'bellepopups' ); ?>">
-							<span class="bellepopups-welcome-hero__wordmark-light"><?php echo esc_html__( 'Belle', 'bellepopups' ); ?></span><span class="bellepopups-welcome-hero__wordmark-strong"><?php echo esc_html__( 'Popups', 'bellepopups' ); ?></span>
+						<span class="bellepopups-welcome-hero__wordmark" aria-label="<?php echo esc_attr( BELLEPOPUPS_BRAND_NAME ); ?>">
+							<span class="bellepopups-welcome-hero__wordmark-light"><?php echo esc_html( substr( BELLEPOPUPS_BRAND_NAME, 0, 5 ) ); ?></span><span class="bellepopups-welcome-hero__wordmark-strong"><?php echo esc_html( substr( BELLEPOPUPS_BRAND_NAME, 5 ) ); ?></span>
 						</span>
 					</div>
 

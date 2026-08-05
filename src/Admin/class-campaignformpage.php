@@ -302,7 +302,15 @@ final class CampaignFormPage {
 		$campaign_id = absint( filter_input( INPUT_POST, 'campaign_id', FILTER_VALIDATE_INT ) );
 
 		if ( $campaign_id > 0 && ! $this->repository->find( $campaign_id ) ) {
-			wp_die( esc_html__( 'The campaign you are trying to save does not exist or does not belong to BellePopups.', 'bellepopups' ) );
+			wp_die(
+				esc_html(
+					sprintf(
+						/* translators: %s: product brand name. */
+						__( 'The campaign you are trying to save does not exist or does not belong to %s.', 'bellepopups' ),
+						BELLEPOPUPS_BRAND_NAME
+					)
+				)
+			);
 		}
 
 		$result = $this->save_service->save( $campaign_id, $_POST );
@@ -1638,7 +1646,17 @@ final class CampaignFormPage {
 		<div class="wrap bellepopups-admin bellepopups-admin--form">
 			<div class="bellepopups-empty bellepopups-empty--compact">
 				<h1><?php echo esc_html__( 'Campaign not found', 'bellepopups' ); ?></h1>
-				<p><?php echo esc_html__( 'The campaign you are trying to edit does not exist or does not belong to BellePopups.', 'bellepopups' ); ?></p>
+				<p>
+					<?php
+					echo esc_html(
+						sprintf(
+							/* translators: %s: product brand name. */
+							__( 'The campaign you are trying to edit does not exist or does not belong to %s.', 'bellepopups' ),
+							BELLEPOPUPS_BRAND_NAME
+						)
+					);
+					?>
+				</p>
 				<a class="button bellepopups-button-secondary" href="<?php echo esc_url( admin_url( 'admin.php?page=bellepopups-campaigns' ) ); ?>">
 					<?php echo esc_html__( 'Back to campaigns', 'bellepopups' ); ?>
 				</a>

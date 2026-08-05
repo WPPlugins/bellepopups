@@ -57,8 +57,8 @@ final class AdminMenu {
 	 */
 	public function register_menu(): void {
 		add_menu_page(
-			esc_html__( 'BellePopups', 'bellepopups' ),
-			esc_html__( 'BellePopups', 'bellepopups' ),
+			esc_html( BELLEPOPUPS_BRAND_NAME ),
+			esc_html( BELLEPOPUPS_BRAND_NAME ),
 			Capabilities::manage_plugin(),
 			'bellepopups',
 			array( $this->welcome_page, 'render' ),

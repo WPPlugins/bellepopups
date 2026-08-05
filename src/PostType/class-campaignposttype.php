@@ -150,7 +150,11 @@ final class CampaignPostType {
 			CampaignRepository::POST_TYPE,
 			array(
 				'labels'              => $this->get_labels(),
-				'description'         => __( 'Internal visual campaigns for BellePopups.', 'bellepopups' ),
+				'description'         => sprintf(
+					/* translators: %s: product brand name. */
+					__( 'Internal visual campaigns for %s.', 'bellepopups' ),
+					BELLEPOPUPS_BRAND_NAME
+				),
 				'public'              => false,
 				'publicly_queryable'  => false,
 				'exclude_from_search' => true,
