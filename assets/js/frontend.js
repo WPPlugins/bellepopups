@@ -19,6 +19,26 @@
 		observer: null,
 		scheduled: false
 	};
+	var focusLifecycle = {
+		campaign: null,
+		previouslyFocusedElement: null,
+		isolatedElements: [],
+		tabindex: null,
+		keydownHandler: null,
+		focusinHandler: null
+	};
+	var focusableSelector = [
+		'a[href]',
+		'button',
+		'input:not([type="hidden"])',
+		'select',
+		'textarea',
+		'[tabindex]',
+		'[contenteditable]:not([contenteditable="false"])',
+		'audio[controls]',
+		'video[controls]',
+		'summary'
+	].join(',');
 	var requestFrame = window.requestAnimationFrame || function (callback) {
 		return window.setTimeout(callback, 16);
 	};
@@ -139,6 +159,263 @@
 		}
 
 		campaign.remove();
+	}
+
+	function isElementAvailable(element) {
+		var style;
+
+		if (
+			!element
+			|| element.nodeType !== 1
+			|| !element.isConnected
+			|| element.hasAttribute('hidden')
+			|| element.hasAttribute('disabled')
+			|| element.getAttribute('aria-disabled') === 'true'
+			|| element.closest('[hidden], [aria-hidden="true"], [inert]')
+		) {
+			return false;
+		}
+
+		style = window.getComputedStyle(element);
+
+		return style.display !== 'none'
+			&& style.visibility !== 'hidden'
+			&& element.getClientRects().length > 0;
+	}
+
+	function isFocusable(element) {
+		var tabindex;
+
+		if (!isElementAvailable(element) || !element.matches(focusableSelector)) {
+			return false;
+		}
+
+		tabindex = element.getAttribute('tabindex');
+
+		return tabindex === null || parseInt(tabindex, 10) >= 0;
+	}
+
+	function getFocusableElements(campaign) {
+		return Array.prototype.slice.call(campaign.querySelectorAll(focusableSelector)).filter(isFocusable);
+	}
+
+	function focusWithoutScrolling(element) {
+		if (!element || typeof element.focus !== 'function') {
+			return;
+		}
+
+		try {
+			element.focus({ preventScroll: true });
+		} catch (error) {
+			element.focus();
+		}
+	}
+
+	function focusCampaign(campaign) {
+		var autofocus = campaign.querySelector('[autofocus]');
+		var closeButton = campaign.querySelector('[data-bellepopups-close]');
+		var focusableElements = getFocusableElements(campaign);
+		var target;
+
+		if (isElementAvailable(autofocus) && autofocus.matches(focusableSelector) && typeof autofocus.focus === 'function') {
+			target = autofocus;
+		} else if (isFocusable(closeButton)) {
+			target = closeButton;
+		} else if (focusableElements.length > 0) {
+			target = focusableElements[0];
+		} else {
+			if (focusLifecycle.tabindex === null) {
+				focusLifecycle.tabindex = {
+					hadAttribute: campaign.hasAttribute('tabindex'),
+					value: campaign.getAttribute('tabindex')
+				};
+			}
+
+			campaign.setAttribute('tabindex', '-1');
+			target = campaign;
+		}
+
+		focusWithoutScrolling(target);
+	}
+
+	function isolateBackground(campaign) {
+		var current = campaign;
+		var parent;
+
+		while (current && current !== document.body) {
+			parent = current.parentElement;
+
+			if (!parent) {
+				break;
+			}
+
+			Array.prototype.forEach.call(parent.children, function (sibling) {
+				if (sibling === current) {
+					return;
+				}
+
+				focusLifecycle.isolatedElements.push({
+					element: sibling,
+					hadAttribute: sibling.hasAttribute('inert'),
+					attributeValue: sibling.getAttribute('inert'),
+					propertySupported: 'inert' in sibling,
+					propertyValue: 'inert' in sibling ? sibling.inert : false
+				});
+
+				if ('inert' in sibling) {
+					sibling.inert = true;
+				} else {
+					sibling.setAttribute('inert', '');
+				}
+			});
+
+			current = parent;
+		}
+	}
+
+	function restoreBackground() {
+		focusLifecycle.isolatedElements.forEach(function (state) {
+			if (!state.element || !state.element.isConnected) {
+				return;
+			}
+
+			if (state.hadAttribute) {
+				state.element.setAttribute('inert', state.attributeValue === null ? '' : state.attributeValue);
+			} else {
+				state.element.removeAttribute('inert');
+			}
+
+			if (state.propertySupported && state.element.inert !== state.propertyValue) {
+				state.element.inert = state.propertyValue;
+			}
+		});
+
+		focusLifecycle.isolatedElements = [];
+	}
+
+	function isRestorableFocusTarget(element) {
+		return element !== document.body
+			&& element !== document.documentElement
+			&& isElementAvailable(element)
+			&& typeof element.focus === 'function';
+	}
+
+	function handleModalKeydown(event) {
+		var campaign = focusLifecycle.campaign;
+		var focusableElements;
+		var first;
+		var last;
+		var activeElement;
+		var closeButton;
+
+		if (!campaign || !campaign.isConnected || campaign.hidden) {
+			return;
+		}
+
+		if (event.key === 'Escape') {
+			closeButton = campaign.querySelector('[data-bellepopups-close]');
+
+			if (isFocusable(closeButton)) {
+				event.preventDefault();
+				closeCampaign(closeButton);
+			}
+
+			return;
+		}
+
+		if (event.key !== 'Tab') {
+			return;
+		}
+
+		focusableElements = getFocusableElements(campaign);
+
+		if (focusableElements.length === 0) {
+			event.preventDefault();
+			focusCampaign(campaign);
+			return;
+		}
+
+		first = focusableElements[0];
+		last = focusableElements[focusableElements.length - 1];
+		activeElement = document.activeElement;
+
+		if (!campaign.contains(activeElement)) {
+			event.preventDefault();
+			focusWithoutScrolling(event.shiftKey ? last : first);
+			return;
+		}
+
+		if (event.shiftKey && activeElement === first) {
+			event.preventDefault();
+			focusWithoutScrolling(last);
+		} else if (!event.shiftKey && activeElement === last) {
+			event.preventDefault();
+			focusWithoutScrolling(first);
+		}
+	}
+
+	function handleModalFocusin(event) {
+		var campaign = focusLifecycle.campaign;
+
+		if (!campaign || campaign.contains(event.target)) {
+			return;
+		}
+
+		focusCampaign(campaign);
+	}
+
+	function initializeModalAccessibility(campaign) {
+		if (campaign.getAttribute('role') !== 'dialog' || campaign.getAttribute('aria-modal') !== 'true') {
+			return;
+		}
+
+		cleanupModalAccessibility(false);
+		focusLifecycle.campaign = campaign;
+		focusLifecycle.previouslyFocusedElement = document.activeElement;
+		focusLifecycle.keydownHandler = handleModalKeydown;
+		focusLifecycle.focusinHandler = handleModalFocusin;
+		isolateBackground(campaign);
+		document.addEventListener('keydown', focusLifecycle.keydownHandler);
+		document.addEventListener('focusin', focusLifecycle.focusinHandler);
+
+		requestFrame(function () {
+			if (focusLifecycle.campaign === campaign && campaign.isConnected && !campaign.hidden) {
+				focusCampaign(campaign);
+			}
+		});
+	}
+
+	function cleanupModalAccessibility(restoreFocus) {
+		var campaign = focusLifecycle.campaign;
+		var previousFocus = focusLifecycle.previouslyFocusedElement;
+
+		if (focusLifecycle.keydownHandler) {
+			document.removeEventListener('keydown', focusLifecycle.keydownHandler);
+		}
+
+		if (focusLifecycle.focusinHandler) {
+			document.removeEventListener('focusin', focusLifecycle.focusinHandler);
+		}
+
+		restoreBackground();
+
+		if (campaign && focusLifecycle.tabindex) {
+			if (focusLifecycle.tabindex.hadAttribute) {
+				campaign.setAttribute('tabindex', focusLifecycle.tabindex.value);
+			} else {
+				campaign.removeAttribute('tabindex');
+			}
+		}
+
+		focusLifecycle.campaign = null;
+		focusLifecycle.previouslyFocusedElement = null;
+		focusLifecycle.tabindex = null;
+		focusLifecycle.keydownHandler = null;
+		focusLifecycle.focusinHandler = null;
+
+		if (restoreFocus && isRestorableFocusTarget(previousFocus)) {
+			focusWithoutScrolling(previousFocus);
+		}
 	}
 
 	function getViewportHeight() {
@@ -306,6 +583,7 @@
 		}
 
 		target.setAttribute('hidden', 'hidden');
+		cleanupModalAccessibility(true);
 	}
 
 	function showCampaign(campaign) {
@@ -337,6 +615,7 @@
 		}
 
 		initializeCampaignLayout(campaign);
+		initializeModalAccessibility(campaign);
 	}
 
 	function getScrollPercent() {
