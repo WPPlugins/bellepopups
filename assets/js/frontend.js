@@ -566,7 +566,7 @@
 		var overlay;
 		var target;
 
-		if (!campaign || campaign !== arbitration.winner) {
+		if (!campaign || campaign !== arbitration.winner || campaign.dataset.bellepopupsClosed === 'true') {
 			return;
 		}
 
@@ -724,8 +724,20 @@
 	}
 
 	document.addEventListener('click', function (event) {
+		var overlay = event.target.nodeType === 1 && event.target.hasAttribute('data-bellepopups-campaign-overlay') ? event.target : null;
 		var closeButton = event.target.closest('[data-bellepopups-close]');
 		var cta = event.target.closest('.bellepopups-campaign__button');
+
+		if (overlay) {
+			closeButton = overlay.querySelector('[data-bellepopups-close]');
+
+			if (closeButton) {
+				event.preventDefault();
+				closeCampaign(closeButton);
+			}
+
+			return;
+		}
 
 		if (closeButton) {
 			event.preventDefault();

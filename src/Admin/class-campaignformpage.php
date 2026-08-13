@@ -232,7 +232,7 @@ final class CampaignFormPage {
 
 			$request_key    = 'bellepopups_global_save_' . md5( (string) get_current_user_id() . '|' . $save_token );
 			$request_option = '_bellepopups_global_save_lock_' . md5( $request_key );
-			$existing_id    = absint( get_transient( $request_key ) );
+			$existing_id    = $this->get_global_save_campaign_id( $request_key );
 			if ( $existing_id > 0 ) {
 				$existing_campaign = $this->repository->find( $existing_id );
 
@@ -242,7 +242,7 @@ final class CampaignFormPage {
 			}
 
 			if ( ! add_option( $request_option, 0, '', false ) ) {
-				$existing_id       = absint( get_transient( $request_key ) );
+				$existing_id       = $this->get_global_save_campaign_id( $request_key );
 				$existing_campaign = $existing_id > 0 ? $this->repository->find( $existing_id ) : null;
 
 				if ( $existing_campaign ) {
@@ -276,7 +276,8 @@ final class CampaignFormPage {
 			delete_option( $request_option );
 		}
 
-		$this->send_global_save_success( $result['campaign_id'], $result['data']['status'], $is_new );
+		$result_status = $this->status_service->normalize( $result['data']['status'] ?? CampaignStatusService::DEFAULT_STATUS );
+		$this->send_global_save_success( $result['campaign_id'], $result_status, $is_new );
 	}
 
 	/**
@@ -1174,6 +1175,17 @@ final class CampaignFormPage {
 				'message'     => $is_new ? __( 'Draft saved.', 'bellepopups' ) : __( 'Changes saved.', 'bellepopups' ),
 			)
 		);
+	}
+
+	/**
+	 * Read one idempotent draft result without trusting a malformed transient value.
+	 *
+	 * @param string $request_key Draft request key.
+	 */
+	private function get_global_save_campaign_id( string $request_key ): int {
+		$value = get_transient( $request_key );
+
+		return is_scalar( $value ) ? absint( $value ) : 0;
 	}
 
 	/**

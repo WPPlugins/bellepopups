@@ -2,9 +2,9 @@
 Contributors: bellewebstudio
 Tags: popup, popup builder, announcement bar, modal, banner
 Requires at least: 6.0
-Tested up to: 7.0
+Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.1.4
+Stable tag: 0.1.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -22,7 +22,7 @@ Choose where and when each campaign appears with page targeting, device controls
 
 BellePopups is designed for beauty, aesthetics, wellness and service businesses that need clear visual messages without complex setup.
 
-Version 0.1.4 includes:
+Version 0.1.5 includes:
 
 * Centered popups.
 * Top and bottom bars.
@@ -107,6 +107,13 @@ In this version, BellePopups does not automatically delete notices created by th
 6. A published BellePopups campaign displayed on a desktop website.
 
 == Changelog ==
+
+= 0.1.5 =
+
+* Modal popups can now be closed by clicking outside their content.
+* Improved compatibility with visual editors after a popup is closed.
+* Preserved keyboard navigation and focus restoration.
+* Improved reliability when saving campaign drafts.
 
 = 0.1.4 =
 
