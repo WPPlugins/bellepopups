@@ -4,7 +4,7 @@ Tags: popup, popup builder, announcement bar, modal, banner
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.1.5
+Stable tag: 0.1.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -107,6 +107,12 @@ In this version, BellePopups does not automatically delete notices created by th
 6. A published BellePopups campaign displayed on a desktop website.
 
 == Changelog ==
+
+= 0.1.6 =
+
+* Prevented public campaign runtime from starting inside Divi Visual Builder.
+* Kept modal dismissal behavior consistent for visitors, administrators, and other logged-in users.
+* Preserved click-through and tap-through protection and normal frontend behavior.
 
 = 0.1.5 =
 

@@ -16,6 +16,7 @@ use BellePopups\Frontend\Assets as FrontendAssets;
 use BellePopups\Frontend\CampaignRenderer;
 use BellePopups\Frontend\Frontend;
 use BellePopups\Frontend\PreviewController;
+use BellePopups\Frontend\VisualEditingContext;
 use BellePopups\PostType\CampaignPostType;
 use BellePopups\Repository\CampaignRepository;
 use BellePopups\Service\CampaignActionService;
@@ -113,9 +114,10 @@ final class Plugin {
 			$campaign_actions->register_hooks();
 			$campaign_form_page->register_hooks();
 		} else {
-			$frontend_assets = new FrontendAssets();
-			$frontend        = new Frontend( $campaign_repository, $frontend_assets, $campaign_renderer, $display_rules_service, $schedule_service );
-			$preview         = new PreviewController( $campaign_repository, $frontend_assets, $campaign_renderer );
+			$frontend_assets        = new FrontendAssets();
+			$visual_editing_context = new VisualEditingContext();
+			$frontend               = new Frontend( $campaign_repository, $frontend_assets, $campaign_renderer, $display_rules_service, $schedule_service, $visual_editing_context );
+			$preview                = new PreviewController( $campaign_repository, $frontend_assets, $campaign_renderer );
 
 			$frontend->register_hooks();
 			$preview->register_hooks();

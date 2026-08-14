@@ -61,6 +61,13 @@ final class Frontend {
 	private ScheduleService $schedule_service;
 
 	/**
+	 * External visual-editor context detector.
+	 *
+	 * @var VisualEditingContext
+	 */
+	private VisualEditingContext $visual_editing_context;
+
+	/**
 	 * Campaigns selected for the current frontend request.
 	 *
 	 * @var Campaign[]
@@ -70,18 +77,20 @@ final class Frontend {
 	/**
 	 * Constructor.
 	 *
-	 * @param CampaignRepository  $repository Campaign repository.
-	 * @param Assets              $assets Frontend assets.
-	 * @param CampaignRenderer    $renderer Campaign renderer.
-	 * @param DisplayRulesService $display_rules_service Display rules service.
-	 * @param ScheduleService     $schedule_service Schedule service.
+	 * @param CampaignRepository   $repository Campaign repository.
+	 * @param Assets               $assets Frontend assets.
+	 * @param CampaignRenderer     $renderer Campaign renderer.
+	 * @param DisplayRulesService  $display_rules_service Display rules service.
+	 * @param ScheduleService      $schedule_service Schedule service.
+	 * @param VisualEditingContext $visual_editing_context Visual-editing context detector.
 	 */
-	public function __construct( CampaignRepository $repository, Assets $assets, CampaignRenderer $renderer, DisplayRulesService $display_rules_service, ScheduleService $schedule_service ) {
-		$this->repository            = $repository;
-		$this->assets                = $assets;
-		$this->renderer              = $renderer;
-		$this->display_rules_service = $display_rules_service;
-		$this->schedule_service      = $schedule_service;
+	public function __construct( CampaignRepository $repository, Assets $assets, CampaignRenderer $renderer, DisplayRulesService $display_rules_service, ScheduleService $schedule_service, VisualEditingContext $visual_editing_context ) {
+		$this->repository             = $repository;
+		$this->assets                 = $assets;
+		$this->renderer               = $renderer;
+		$this->display_rules_service  = $display_rules_service;
+		$this->schedule_service       = $schedule_service;
+		$this->visual_editing_context = $visual_editing_context;
 	}
 
 	/**
@@ -96,6 +105,10 @@ final class Frontend {
 	 */
 	public function prepare_campaigns(): void {
 		if ( PreviewController::is_preview_request() ) {
+			return;
+		}
+
+		if ( $this->visual_editing_context->is_visual_editing_context() ) {
 			return;
 		}
 
