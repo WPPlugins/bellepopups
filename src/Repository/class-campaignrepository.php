@@ -153,6 +153,10 @@ final class CampaignRepository {
 			'status'                  => Campaign::META_STATUS,
 			'message'                 => Campaign::META_MESSAGE,
 			'top_label'               => Campaign::META_TOP_LABEL,
+			'highlight_text'          => Campaign::META_HIGHLIGHT_TEXT,
+			'highlight_size'          => Campaign::META_HIGHLIGHT_SIZE,
+			'highlight_color'         => Campaign::META_HIGHLIGHT_COLOR,
+			'highlight_weight'        => Campaign::META_HIGHLIGHT_WEIGHT,
 			'button_text'             => Campaign::META_BUTTON_TEXT,
 			'button_url'              => Campaign::META_BUTTON_URL,
 			'button_target'           => Campaign::META_BUTTON_TARGET,
@@ -173,6 +177,11 @@ final class CampaignRepository {
 			'corner_style'            => Campaign::META_CORNER_STYLE,
 			'campaign_format'         => Campaign::META_CAMPAIGN_FORMAT,
 			'button_radius'           => Campaign::META_BUTTON_RADIUS,
+			'style_preset'            => Campaign::META_STYLE_PRESET,
+			'spacing_preset'          => Campaign::META_SPACING_PRESET,
+			'typography_preset'       => Campaign::META_TYPOGRAPHY_PRESET,
+			'animation'               => Campaign::META_ANIMATION,
+			'text_alignment'          => Campaign::META_TEXT_ALIGNMENT,
 			'start_date'              => Campaign::META_START_DATE,
 			'end_date'                => Campaign::META_END_DATE,
 			'device_scope'            => Campaign::META_DEVICE_SCOPE,
@@ -443,6 +452,10 @@ final class CampaignRepository {
 		}
 		update_post_meta( $campaign_id, Campaign::META_MESSAGE, $data['message'] );
 		update_post_meta( $campaign_id, Campaign::META_TOP_LABEL, $data['top_label'] );
+		update_post_meta( $campaign_id, Campaign::META_HIGHLIGHT_TEXT, $data['highlight_text'] );
+		update_post_meta( $campaign_id, Campaign::META_HIGHLIGHT_SIZE, $data['highlight_size'] );
+		update_post_meta( $campaign_id, Campaign::META_HIGHLIGHT_COLOR, $data['highlight_color'] );
+		update_post_meta( $campaign_id, Campaign::META_HIGHLIGHT_WEIGHT, $data['highlight_weight'] );
 		update_post_meta( $campaign_id, Campaign::META_BUTTON_TEXT, $data['button_text'] );
 		update_post_meta( $campaign_id, Campaign::META_BUTTON_URL, $data['button_url'] );
 		update_post_meta( $campaign_id, Campaign::META_BUTTON_TARGET, $data['button_target'] );
@@ -463,6 +476,11 @@ final class CampaignRepository {
 		update_post_meta( $campaign_id, Campaign::META_CORNER_STYLE, $data['corner_style'] );
 		update_post_meta( $campaign_id, Campaign::META_CAMPAIGN_FORMAT, $data['campaign_format'] );
 		update_post_meta( $campaign_id, Campaign::META_BUTTON_RADIUS, $data['button_radius'] );
+		update_post_meta( $campaign_id, Campaign::META_STYLE_PRESET, $data['style_preset'] );
+		update_post_meta( $campaign_id, Campaign::META_SPACING_PRESET, $data['spacing_preset'] );
+		update_post_meta( $campaign_id, Campaign::META_TYPOGRAPHY_PRESET, $data['typography_preset'] );
+		update_post_meta( $campaign_id, Campaign::META_ANIMATION, $data['animation'] );
+		update_post_meta( $campaign_id, Campaign::META_TEXT_ALIGNMENT, $data['text_alignment'] );
 		update_post_meta( $campaign_id, Campaign::META_START_DATE, $data['start_date'] );
 		update_post_meta( $campaign_id, Campaign::META_END_DATE, $data['end_date'] );
 		update_post_meta( $campaign_id, Campaign::META_DEVICE_SCOPE, $data['device_scope'] );
@@ -500,11 +518,30 @@ final class CampaignRepository {
 		$title_color_value       = is_scalar( $title_color_raw ) ? trim( (string) $title_color_raw ) : '';
 		$title_color             = '' === $title_color_value ? $text_color : $this->visual_style_service->normalize_title_color( $title_color_raw );
 		$accent_color            = $this->visual_style_service->normalize_accent_color( get_post_meta( $post->ID, Campaign::META_ACCENT_COLOR, true ) );
+		$highlight_color         = metadata_exists( 'post', $post->ID, Campaign::META_HIGHLIGHT_COLOR )
+			? $this->visual_style_service->normalize_highlight_color( get_post_meta( $post->ID, Campaign::META_HIGHLIGHT_COLOR, true ) )
+			: $accent_color;
+		$highlight_weight        = metadata_exists( 'post', $post->ID, Campaign::META_HIGHLIGHT_WEIGHT )
+			? $this->visual_style_service->normalize_highlight_weight( get_post_meta( $post->ID, Campaign::META_HIGHLIGHT_WEIGHT, true ) )
+			: VisualStyleService::DEFAULT_HIGHLIGHT_WEIGHT;
 		$button_text_color       = $this->visual_style_service->normalize_button_text_color( get_post_meta( $post->ID, Campaign::META_BUTTON_TEXT_COLOR, true ) );
 		$close_color             = $this->visual_style_service->normalize_close_color( get_post_meta( $post->ID, Campaign::META_CLOSE_COLOR, true ) );
 		$corner_style            = $this->visual_style_service->normalize_corner_style( get_post_meta( $post->ID, Campaign::META_CORNER_STYLE, true ) );
 		$campaign_format         = $this->visual_style_service->normalize_campaign_format( get_post_meta( $post->ID, Campaign::META_CAMPAIGN_FORMAT, true ) );
 		$button_radius           = $this->visual_style_service->normalize_button_radius( get_post_meta( $post->ID, Campaign::META_BUTTON_RADIUS, true ) );
+		$style_preset            = metadata_exists( 'post', $post->ID, Campaign::META_STYLE_PRESET )
+			? $this->visual_style_service->normalize_style_preset( get_post_meta( $post->ID, Campaign::META_STYLE_PRESET, true ) )
+			: VisualStyleService::LEGACY_VALUE;
+		$spacing_preset          = metadata_exists( 'post', $post->ID, Campaign::META_SPACING_PRESET )
+			? $this->visual_style_service->normalize_spacing_preset( get_post_meta( $post->ID, Campaign::META_SPACING_PRESET, true ) )
+			: VisualStyleService::LEGACY_VALUE;
+		$typography_preset       = metadata_exists( 'post', $post->ID, Campaign::META_TYPOGRAPHY_PRESET )
+			? $this->visual_style_service->normalize_typography_preset( get_post_meta( $post->ID, Campaign::META_TYPOGRAPHY_PRESET, true ) )
+			: VisualStyleService::LEGACY_VALUE;
+		$animation               = metadata_exists( 'post', $post->ID, Campaign::META_ANIMATION )
+			? $this->visual_style_service->normalize_animation( get_post_meta( $post->ID, Campaign::META_ANIMATION, true ) )
+			: VisualStyleService::LEGACY_VALUE;
+		$text_alignment          = $this->visual_style_service->normalize_text_alignment( get_post_meta( $post->ID, Campaign::META_TEXT_ALIGNMENT, true ) );
 		$start_date              = $this->schedule_service->normalize_date( get_post_meta( $post->ID, Campaign::META_START_DATE, true ) );
 		$end_date                = $this->schedule_service->normalize_date( get_post_meta( $post->ID, Campaign::META_END_DATE, true ) );
 		$device_scope            = $this->device_rules_service->normalize_scope( get_post_meta( $post->ID, Campaign::META_DEVICE_SCOPE, true ) );
@@ -580,7 +617,16 @@ final class CampaignRepository {
 			$image_frame_size,
 			$mobile_image_height,
 			$mobile_image_position_x,
-			$mobile_image_position_y
+			$mobile_image_position_y,
+			$style_preset,
+			$spacing_preset,
+			$typography_preset,
+			$animation,
+			$this->get_meta_string( (int) $post->ID, Campaign::META_HIGHLIGHT_TEXT ),
+			$this->visual_style_service->normalize_highlight_size( get_post_meta( $post->ID, Campaign::META_HIGHLIGHT_SIZE, true ) ),
+			$highlight_color,
+			$highlight_weight,
+			$text_alignment
 		);
 	}
 

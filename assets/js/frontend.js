@@ -604,12 +604,23 @@
 		campaign.dataset.bellepopupsShown = 'true';
 		campaign.removeAttribute('hidden');
 		campaign.setAttribute('aria-hidden', 'false');
-		campaign.classList.remove('bellepopups-campaign--pending');
-		campaign.classList.add('bellepopups-campaign--visible');
 		overlay = campaign.closest('[data-bellepopups-campaign-overlay]');
 
 		if (overlay) {
 			overlay.removeAttribute('hidden');
+		}
+
+		/* Commit the pending frame before switching to the visible state. */
+		campaign.getBoundingClientRect();
+
+		if (overlay) {
+			overlay.getBoundingClientRect();
+		}
+
+		campaign.classList.remove('bellepopups-campaign--pending');
+		campaign.classList.add('bellepopups-campaign--visible');
+
+		if (overlay) {
 			overlay.classList.remove('bellepopups-campaign__overlay--pending');
 			overlay.classList.add('bellepopups-campaign__overlay--visible');
 		}

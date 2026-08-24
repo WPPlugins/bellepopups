@@ -7,8 +7,11 @@
 
 namespace BellePopups\Admin;
 
+use BellePopups\Domain\Campaign;
+use BellePopups\Frontend\CampaignRenderer;
+use BellePopups\Rendering\CampaignRenderContext;
 use BellePopups\Service\CampaignPresetService;
-use BellePopups\Service\VisualStyleService;
+use BellePopups\Support\AssetVersion;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -27,12 +30,21 @@ final class CampaignPresetsPage {
 	private CampaignPresetService $preset_service;
 
 	/**
+	 * Canonical campaign renderer.
+	 *
+	 * @var CampaignRenderer
+	 */
+	private CampaignRenderer $campaign_renderer;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param CampaignPresetService $preset_service Campaign preset service.
+	 * @param CampaignRenderer      $campaign_renderer Canonical campaign renderer.
 	 */
-	public function __construct( CampaignPresetService $preset_service ) {
-		$this->preset_service = $preset_service;
+	public function __construct( CampaignPresetService $preset_service, CampaignRenderer $campaign_renderer ) {
+		$this->preset_service    = $preset_service;
+		$this->campaign_renderer = $campaign_renderer;
 	}
 
 	/**
@@ -42,13 +54,13 @@ final class CampaignPresetsPage {
 		$campaigns_url = admin_url( 'admin.php?page=bellepopups-campaigns' );
 		$presets       = $this->preset_service->get_presets();
 		$categories    = $this->get_template_categories( $presets );
+		$preview_shell = $this->get_canonical_preview_markup();
 		?>
 		<div class="wrap bellepopups-admin bellepopups-admin--presets">
 			<header class="bellepopups-templates-hero">
 				<div class="bellepopups-templates-hero__content">
 					<h1 class="bellepopups-templates-hero__title"><?php echo esc_html__( 'Ready-to-use templates', 'bellepopups' ); ?></h1>
-					<p class="bellepopups-templates-hero__tagline"><?php echo esc_html__( 'for aesthetics, beauty, and wellness.', 'bellepopups' ); ?></p>
-					<p class="bellepopups-templates-hero__subtitle"><?php echo esc_html__( 'Choose a template and create it as a draft to review before publishing.', 'bellepopups' ); ?></p>
+					<p class="bellepopups-templates-hero__tagline"><?php echo esc_html__( 'Choose a template, add an image, and create a professional campaign in minutes.', 'bellepopups' ); ?></p>
 				</div>
 
 				<a class="button bellepopups-button-secondary" href="<?php echo esc_url( $campaigns_url ); ?>">
@@ -65,11 +77,11 @@ final class CampaignPresetsPage {
 
 			<div class="bellepopups-presets-grid">
 				<?php foreach ( $presets as $preset_id => $preset ) : ?>
-					<?php $this->render_preset_card( $preset_id, $preset ); ?>
+					<?php $this->render_preset_card( $preset_id, $preset, $preview_shell ); ?>
 				<?php endforeach; ?>
 			</div>
 
-			<?php $this->render_template_preview(); ?>
+			<?php $this->render_template_preview( $preview_shell ); ?>
 		</div>
 		<?php
 	}
@@ -79,8 +91,9 @@ final class CampaignPresetsPage {
 	 *
 	 * @param string               $preset_id Preset id.
 	 * @param array<string, mixed> $preset Preset.
+	 * @param string               $preview_shell Base64-encoded canonical preview markup.
 	 */
-	private function render_preset_card( string $preset_id, array $preset ): void {
+	private function render_preset_card( string $preset_id, array $preset, string $preview_shell ): void {
 		$data         = isset( $preset['data'] ) && is_array( $preset['data'] ) ? $preset['data'] : array();
 		$type         = sanitize_key( $this->get_string_value( $data, 'type', 'modal' ) );
 		$format_label = $this->get_string_value( $preset, 'format_label', $this->get_format_label( $type ) );
@@ -95,7 +108,7 @@ final class CampaignPresetsPage {
 			$format_label,
 			$objective
 		);
-		$preview_data = $this->get_preview_data( $preset );
+		$preview_data = $this->preset_service->get_preview_data( $preset_id );
 		$preview_json = wp_json_encode( $preview_data );
 		$preview_json = is_string( $preview_json ) ? $preview_json : '{}';
 		$use_url      = admin_url(
@@ -110,8 +123,6 @@ final class CampaignPresetsPage {
 		);
 		?>
 		<section class="bellepopups-preset-card bellepopups-preset-card--<?php echo esc_attr( sanitize_html_class( $preset_id ) ); ?>" data-bellepopups-template-card data-bellepopups-template-category="<?php echo esc_attr( $category ); ?>">
-			<?php $this->render_preset_preview( $preset_id ); ?>
-
 			<div class="bellepopups-preset-card__body">
 				<span class="bellepopups-preset-card__tag"><?php echo esc_html( $use ); ?></span>
 				<h2><?php echo esc_html( $name ); ?></h2>
@@ -122,15 +133,17 @@ final class CampaignPresetsPage {
 					<span class="bellepopups-preset-card__meta-separator" aria-hidden="true">&middot;</span>
 					<span><?php echo esc_html( $objective ); ?></span>
 				</div>
+			</div>
 
-				<div class="bellepopups-template-card__actions">
-					<button type="button" class="button bellepopups-template-card__preview-button" data-bellepopups-template-preview-trigger data-bellepopups-template-preview="<?php echo esc_attr( $preview_json ); ?>">
-						<?php echo esc_html__( 'Preview', 'bellepopups' ); ?>
-					</button>
-					<a class="button bellepopups-template-card__button" href="<?php echo esc_url( $use_url ); ?>">
-						<?php echo esc_html__( 'Use template', 'bellepopups' ); ?>
-					</a>
-				</div>
+			<?php $this->render_preset_preview( $preset_id, $preview_json, $preview_shell ); ?>
+
+			<div class="bellepopups-template-card__actions">
+				<button type="button" class="button bellepopups-template-card__preview-button" data-bellepopups-template-preview-trigger data-bellepopups-template-preview="<?php echo esc_attr( $preview_json ); ?>">
+					<?php echo esc_html__( 'Preview', 'bellepopups' ); ?>
+				</button>
+				<a class="button bellepopups-template-card__button" href="<?php echo esc_url( $use_url ); ?>">
+					<?php echo esc_html__( 'Use template', 'bellepopups' ); ?>
+				</a>
 			</div>
 		</section>
 		<?php
@@ -176,6 +189,8 @@ final class CampaignPresetsPage {
 			'book_appointment'      => 'bookings',
 			'free_consultation'     => 'consultation',
 			'facial_promo'          => 'promotions',
+			'treatment_discount'    => 'promotions',
+			'flash_promotion'       => 'promotions',
 			'beauty_gift_card'      => 'shop-gift-cards',
 			'limited_beauty_course' => 'courses',
 			'new_treatment'         => 'trust',
@@ -183,24 +198,51 @@ final class CampaignPresetsPage {
 			'bridal_events'         => 'trust',
 			'summer_skin'           => 'seasonal',
 			'black_friday_beauty'   => 'seasonal',
+			'email_signup'          => 'email',
+			'important_notice'      => 'notices',
+			'holiday_closure'       => 'notices',
+			'waiting_list'          => 'bookings',
+			'whatsapp_contact'      => 'contact',
 		);
 
 		return $categories[ $preset_id ] ?? sanitize_key( $preset_id );
 	}
 
 	/**
-	 * Render a static thumbnail for a preset.
+	 * Render one canonical campaign snapshot from the preset preview data.
 	 *
 	 * @param string $preset_id Preset id.
+	 * @param string $preview_json Encoded preset preview data.
+	 * @param string $preview_shell Base64-encoded canonical preview markup.
 	 */
-	private function render_preset_preview( string $preset_id ): void {
-		$filename  = $this->preset_service->get_thumbnail_filename( $preset_id );
-		$image_url = BELLEPOPUPS_URL . 'assets/images/campaign-presets/' . $filename;
+	private function render_preset_preview( string $preset_id, string $preview_json, string $preview_shell ): void {
 		?>
-		<div class="bellepopups-template-preview" aria-hidden="true">
-			<img src="<?php echo esc_url( $image_url ); ?>" alt="" width="640" height="395" loading="lazy" decoding="async" />
+		<div class="bellepopups-template-preview bellepopups-template-thumbnail" data-bellepopups-template-thumbnail="<?php echo esc_attr( sanitize_key( $preset_id ) ); ?>" data-bellepopups-template-thumbnail-config="<?php echo esc_attr( $preview_json ); ?>" aria-hidden="true">
+			<div class="bellepopups-template-thumbnail__stage bellepopups-canonical-preview-host">
+				<iframe
+					class="bellepopups-template-thumbnail__frame bellepopups-canonical-preview-frame"
+					data-bellepopups-template-thumbnail-frame
+					data-bellepopups-frontend-css="<?php echo esc_url( AssetVersion::url( 'assets/css/frontend.css' ) ); ?>"
+					data-bellepopups-canonical-markup="<?php echo esc_attr( $preview_shell ); ?>"
+					data-bellepopups-close-label="<?php echo esc_attr__( 'Close campaign', 'bellepopups' ); ?>"
+					data-preview-device="desktop"
+					title="<?php echo esc_attr__( 'Template design preview', 'bellepopups' ); ?>"
+					tabindex="-1"
+					aria-hidden="true"
+				></iframe>
+			</div>
 		</div>
 		<?php
+	}
+
+	/**
+	 * Build the shared empty canonical surface populated by JavaScript per preset.
+	 */
+	private function get_canonical_preview_markup(): string {
+		$campaign = new Campaign( 0, '', 'modal', 'draft' );
+		$markup   = $this->campaign_renderer->render_surface( $campaign, CampaignRenderContext::editor( 880 ) );
+
+		return base64_encode( $markup ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- Safe transport through an escaped data attribute.
 	}
 
 	/**
@@ -222,76 +264,9 @@ final class CampaignPresetsPage {
 	}
 
 	/**
-	 * Render the reusable interactive preview used by template cards.
-	 */
-	private function render_template_preview(): void {
-		?>
-		<div class="bellepopups-test-preview bellepopups-template-preview-run" data-bellepopups-template-preview-root hidden>
-			<div class="bellepopups-test-preview__overlay bellepopups-template-preview-run__overlay" data-bellepopups-template-preview-overlay hidden></div>
-			<section class="bellepopups-test-preview__campaign bellepopups-template-preview-run__campaign" data-bellepopups-template-preview-campaign role="status" aria-live="polite" aria-hidden="true">
-				<span class="bellepopups-test-preview__badge bellepopups-template-preview-run__badge"><?php echo esc_html__( 'Template preview', 'bellepopups' ); ?></span>
-				<span class="bellepopups-test-preview__image bellepopups-template-preview-run__image" data-bellepopups-template-preview-image hidden></span>
-				<span class="bellepopups-test-preview__image-overlay bellepopups-template-preview-run__image-overlay" data-bellepopups-template-preview-image-overlay hidden></span>
-				<button type="button" class="bellepopups-test-preview__close bellepopups-template-preview-run__close" data-bellepopups-template-preview-close aria-label="<?php echo esc_attr__( 'Close preview', 'bellepopups' ); ?>">
-					<span aria-hidden="true">&times;</span>
-				</button>
-				<div class="bellepopups-test-preview__content bellepopups-template-preview-run__content">
-					<p class="bellepopups-test-preview__message bellepopups-template-preview-run__message" data-bellepopups-template-preview-message></p>
-					<p class="bellepopups-test-preview__trust bellepopups-template-preview-run__trust" data-bellepopups-template-preview-trust hidden></p>
-					<span class="bellepopups-test-preview__button bellepopups-template-preview-run__button" data-bellepopups-template-preview-button hidden></span>
-				</div>
-			</section>
-		</div>
-		<?php
-	}
-
-	/**
-	 * Get preset data for the interactive admin preview.
-	 *
-	 * @param array<string, mixed> $preset Preset.
-	 * @return array<string, mixed>
-	 */
-	private function get_preview_data( array $preset ): array {
-		$data        = isset( $preset['data'] ) && is_array( $preset['data'] ) ? $preset['data'] : array();
-		$button_text = trim( $this->get_string_value( $data, 'button_text' ) );
-		$message     = trim( $this->get_string_value( $data, 'message' ) );
-		$name        = $this->get_string_value( $preset, 'name' );
-
-		return array(
-			'title'           => $name,
-			'type'            => sanitize_key( $this->get_string_value( $data, 'type', 'modal' ) ),
-			'message'         => '' !== $message ? $message : $name,
-			'topLabel'        => $this->get_string_value( $data, 'top_label' ),
-			'buttonText'      => '' !== $button_text ? $button_text : __( 'Learn more', 'bellepopups' ),
-			'hasButton'       => true,
-			'trustText'       => $this->get_string_value( $data, 'trust_text' ),
-			'bgColor'         => $this->get_string_value( $data, 'bg_color', '#ffffff' ),
-			'titleColor'      => $this->get_string_value( $data, 'title_color', $this->get_string_value( $data, 'text_color', '#101010' ) ),
-			'textColor'       => $this->get_string_value( $data, 'text_color', '#101010' ),
-			'accentColor'     => $this->get_string_value( $data, 'accent_color', '#d0963f' ),
-			'buttonTextColor' => $this->get_string_value( $data, 'button_text_color', VisualStyleService::DEFAULT_BUTTON_TEXT_COLOR ),
-			'closeColor'      => $this->get_string_value( $data, 'close_color', '#101010' ),
-			'cornerStyle'     => sanitize_key( $this->get_string_value( $data, 'corner_style', 'soft' ) ),
-			'format'          => sanitize_key( $this->get_string_value( $data, 'campaign_format', 'auto' ) ),
-			'buttonRadius'    => sanitize_key( $this->get_string_value( $data, 'button_radius', 'soft' ) ),
-			'image'           => array(
-				'id'           => 0,
-				'url'          => '',
-				'alt'          => '',
-				'layout'       => sanitize_key( $this->get_string_value( $data, 'image_layout', 'none' ) ),
-				'position'     => sanitize_key( $this->get_string_value( $data, 'image_position', 'center' ) ),
-				'positionX'    => $this->get_absint_value( $data, 'image_position_x', 50 ),
-				'positionY'    => $this->get_absint_value( $data, 'image_position_y', 50 ),
-				'overlay'      => $this->get_absint_value( $data, 'image_overlay', 25 ),
-				'overlayColor' => $this->get_string_value( $data, 'image_overlay_color', '#101010' ),
-			),
-		);
-	}
-
-	/**
 	 * Read a scalar string from preset data.
 	 *
-	 * @param array<string, mixed> $data Preset data.
+	 * @param array<string, mixed> $data Data.
 	 * @param string               $key Key.
 	 * @param string               $default_value Default value.
 	 */
@@ -302,15 +277,34 @@ final class CampaignPresetsPage {
 	}
 
 	/**
-	 * Read an absolute integer from preset data.
+	 * Render the reusable canonical preview used by template cards.
 	 *
-	 * @param array<string, mixed> $data Preset data.
-	 * @param string               $key Key.
-	 * @param int                  $default_value Default value.
+	 * @param string $preview_shell Base64-encoded canonical preview markup.
 	 */
-	private function get_absint_value( array $data, string $key, int $default_value ): int {
-		$value = $data[ $key ] ?? $default_value;
-
-		return is_scalar( $value ) ? absint( $value ) : $default_value;
+	private function render_template_preview( string $preview_shell ): void {
+		?>
+		<div class="bellepopups-test-preview bellepopups-template-preview-run" data-bellepopups-template-preview-root hidden>
+			<div class="bellepopups-test-preview__overlay bellepopups-template-preview-run__overlay" data-bellepopups-template-preview-overlay hidden></div>
+			<section class="bellepopups-canonical-test-shell bellepopups-template-preview-run__shell" data-bellepopups-template-preview-shell role="dialog" aria-modal="true" aria-label="<?php echo esc_attr__( 'Template preview', 'bellepopups' ); ?>">
+				<span class="bellepopups-test-preview__badge bellepopups-template-preview-run__badge"><?php echo esc_html__( 'Template preview', 'bellepopups' ); ?></span>
+				<button type="button" class="bellepopups-test-preview__close bellepopups-template-preview-run__close" data-bellepopups-template-preview-close aria-label="<?php echo esc_attr__( 'Close preview', 'bellepopups' ); ?>">
+					<span aria-hidden="true">&times;</span>
+				</button>
+				<div class="bellepopups-canonical-test-host bellepopups-template-preview-run__host" data-bellepopups-template-preview-frame-host>
+					<iframe
+						class="bellepopups-template-preview-run__frame bellepopups-canonical-preview-frame"
+						data-bellepopups-template-preview-frame
+						data-bellepopups-frontend-css="<?php echo esc_url( AssetVersion::url( 'assets/css/frontend.css' ) ); ?>"
+						data-bellepopups-canonical-markup="<?php echo esc_attr( $preview_shell ); ?>"
+						data-bellepopups-close-label="<?php echo esc_attr__( 'Close campaign', 'bellepopups' ); ?>"
+						data-preview-device="desktop"
+						title="<?php echo esc_attr__( 'Full template design preview', 'bellepopups' ); ?>"
+						tabindex="-1"
+						aria-hidden="true"
+					></iframe>
+				</div>
+			</section>
+		</div>
+		<?php
 	}
 }

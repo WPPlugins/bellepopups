@@ -7,6 +7,8 @@
 
 namespace BellePopups\Frontend;
 
+use BellePopups\Support\AssetVersion;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -30,14 +32,14 @@ final class Assets {
 			'bellepopups-frontend',
 			BELLEPOPUPS_URL . 'assets/css/frontend.css',
 			array(),
-			BELLEPOPUPS_VERSION
+			AssetVersion::for_path( 'assets/css/frontend.css' )
 		);
 
 		wp_enqueue_script(
 			'bellepopups-frontend',
 			BELLEPOPUPS_URL . 'assets/js/frontend.js',
 			array(),
-			BELLEPOPUPS_VERSION,
+			AssetVersion::for_path( 'assets/js/frontend.js' ),
 			true
 		);
 	}

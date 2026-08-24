@@ -7,6 +7,8 @@
 
 namespace BellePopups\Admin;
 
+use BellePopups\Support\AssetVersion;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -43,7 +45,7 @@ final class WelcomePage {
 				<div class="bellepopups-welcome-hero__content">
 					<div class="bellepopups-welcome-hero__brand">
 						<span class="bellepopups-welcome-hero__mark" aria-hidden="true">
-							<img src="<?php echo esc_url( BELLEPOPUPS_URL . 'assets/images/bellepopups-icon.png' ); ?>" alt="" />
+							<img src="<?php echo esc_url( AssetVersion::url( 'assets/images/bellepopups-icon.png' ) ); ?>" alt="" />
 						</span>
 						<span class="bellepopups-welcome-hero__wordmark" aria-label="<?php echo esc_attr( BELLEPOPUPS_BRAND_NAME ); ?>">
 							<span class="bellepopups-welcome-hero__wordmark-light"><?php echo esc_html( substr( BELLEPOPUPS_BRAND_NAME, 0, 5 ) ); ?></span><span class="bellepopups-welcome-hero__wordmark-strong"><?php echo esc_html( substr( BELLEPOPUPS_BRAND_NAME, 5 ) ); ?></span>
@@ -51,14 +53,14 @@ final class WelcomePage {
 					</div>
 
 					<div id="bellepopups-title" class="bellepopups-welcome-hero__title" role="heading" aria-level="2">
-						<span class="bellepopups-welcome-hero__title-strong"><?php echo esc_html__( 'Simple popups, banners, and notices', 'bellepopups' ); ?></span>
-						<span class="bellepopups-welcome-hero__title-light"><?php echo esc_html__( 'for aesthetics, beauty, and wellness.', 'bellepopups' ); ?></span>
-						<span class="bellepopups-welcome-hero__title-mobile-strong"><?php echo esc_html__( 'Popups, banners, and notices', 'bellepopups' ); ?></span>
-						<span class="bellepopups-welcome-hero__title-mobile-light"><?php echo esc_html__( 'for aesthetics and beauty.', 'bellepopups' ); ?></span>
+						<span class="bellepopups-welcome-hero__title-strong"><?php echo esc_html__( 'Professional popups, without complications', 'bellepopups' ); ?></span>
+						<span class="bellepopups-welcome-hero__title-light"><?php echo esc_html__( 'Ready for every screen.', 'bellepopups' ); ?></span>
+						<span class="bellepopups-welcome-hero__title-mobile-strong"><?php echo esc_html__( 'Professional popups', 'bellepopups' ); ?></span>
+						<span class="bellepopups-welcome-hero__title-mobile-light"><?php echo esc_html__( 'without complications.', 'bellepopups' ); ?></span>
 					</div>
 
 					<p class="bellepopups-welcome-hero__lead">
-						<?php echo esc_html__( 'Create visual notices for bookings, promotions, gift cards, courses, and important messages on your website.', 'bellepopups' ); ?>
+						<?php echo esc_html__( 'Start with a useful template, choose a safe visual style, and check the responsive preview. Accessibility is built in.', 'bellepopups' ); ?>
 					</p>
 
 					<div class="bellepopups-welcome-hero__actions">

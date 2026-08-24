@@ -1,41 +1,42 @@
 === BellePopups ===
 Contributors: bellewebstudio
-Tags: popup, popup builder, announcement bar, modal, banner
+Tags: popup, announcement bar, modal, banner, accessibility
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.1.6
+Stable tag: 0.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Build responsive WordPress popups, announcement bars and banners with visual templates, triggers, scheduling and device controls.
+Create professional, responsive, and accessible popups with guided templates and controlled visual styles. Free, without upsells or a complex builder.
 
 == Description ==
 
-= WordPress Popup Builder =
+= Professional popups without a complex builder =
 
-BellePopups is a visual WordPress popup builder for creating responsive popups, modal windows, announcement bars, floating banners and on-site notices without code.
+BellePopups is a guided popup editor for creating responsive modal windows, announcement bars, floating banners, side notices, and compact notices without code.
 
-Create promotional campaigns, booking reminders, special offers and important announcements with ready-to-use templates and a guided visual editor.
+Start with one of 17 practical templates, choose a visual style, and check the result in the live desktop or mobile preview. Controlled typography, colors, alignment, and subtle animations make professional results easier without adding a free-form canvas.
 
 Choose where and when each campaign appears with page targeting, device controls, date scheduling, triggers and visitor frequency settings.
 
-BellePopups is designed for beauty, aesthetics, wellness and service businesses that need clear visual messages without complex setup.
+Accessibility is built into the experience with keyboard-friendly modals, focus management, Escape support, reduced motion, and accessible names.
 
-Version 0.1.5 includes:
+BellePopups is entirely free. It has no Pro tier, locked controls, ads, telemetry, external fonts, or required external services.
 
-* Centered popups.
-* Top and bottom bars.
-* Floating banners.
-* Side notices.
-* Compact notices.
-* Basic templates for bookings, promotions, courses, gift cards, agenda notices, and seasonal campaigns.
+Key features:
+
+* A guided editor with a large, faithful responsive preview.
+* 17 practical templates for bookings, offers, email updates, launches, notices, temporary closures, waiting lists, contact, and more.
+* Eight controlled visual styles with typography, color, alignment, and animation choices.
+* Responsive centered popups, top and bottom bars, floating banners, side notices, and compact notices.
+* Independent mobile image height and focal-position controls with safe inheritance from desktop and tablet framing.
+* Keyboard-friendly modal behavior with focus trapping, restoration, Escape, inert page content, and reduced-motion support.
 * Display rules for the whole website, the home page, or selected locations.
 * Optional start and end dates.
 * Device targeting for all devices, desktop, or mobile.
 * Display frequency after a visitor closes a notice.
-* Basic visual settings for colors, borders, and button shape.
-* Independent mobile image height and focal-position controls with safe inheritance from desktop and tablet framing.
+* Essential on-load, delay, and scroll triggers.
 * Quick admin actions to activate, pause, or move notices to the trash.
 
 BellePopups does not make its own external requests, does not load its own external fonts, does not create its own cookies, and does not include its own external tracking.
@@ -55,7 +56,7 @@ You can create centered popups, top bars, bottom bars, floating banners, side no
 
 = Does BellePopups include templates? =
 
-Yes. It includes basic templates for common use cases such as bookings, promotions, courses, gift cards, agenda notices, and seasonal campaigns. When you use a template, the form is filled in so you can review it before saving.
+Yes. It includes 17 differentiated templates for common goals such as bookings, promotions, email updates, launches, important notices, temporary closures, waiting lists, contact, and seasonal campaigns. A template always opens as a draft with no destination URL or image carried over, so you can review it safely.
 
 = Can I choose where a popup appears? =
 
@@ -99,14 +100,30 @@ In this version, BellePopups does not automatically delete notices created by th
 
 == Screenshots ==
 
-1. Campaign overview for creating, reviewing, activating and managing BellePopups campaigns.
-2. Ready-to-use popup templates for beauty, wellness and service businesses.
-3. Step-by-step visual editor for campaign content, format, imagery and styling.
-4. A published BellePopups campaign displayed on a mobile website.
-5. Display rules for locations, devices, dates, triggers and visitor frequency.
-6. A published BellePopups campaign displayed on a desktop website.
+1. Large responsive preview inside the guided campaign editor.
+2. Controlled visual styles with live customization.
+3. Ready-to-use templates for common business goals.
+4. Mobile image framing and focal-position controls.
+5. Display rules for locations, devices, dates, triggers, and visitor frequency.
+6. Campaign overview for reviewing, activating, pausing, and managing notices.
 
 == Changelog ==
+
+= 0.2.0 =
+
+* Added eight controlled visual styles and four title styles.
+* Expanded the template library to 17 practical, draft-safe starting points for common business goals.
+* Added None, Fade, Slide, and Zoom entrance animations with reduced-motion support.
+* Added left, center, and right alignment for campaign content across all six formats.
+* Improved the responsive editor preview, template gallery, image controls, and mobile image framing.
+* Improved modal accessibility, conditional controls, and compatibility with Divi Visual Builder.
+* Preserved the appearance of existing 0.1.x campaigns until a new style is chosen.
+
+= 0.1.7 =
+
+* Enlarged the campaign editor preview on wide screens while preserving responsive geometry.
+* Clarified image overlay controls and draft saving, including clean state after a successful first save.
+* Added a subtle campaign entrance that respects reduced-motion preferences.
 
 = 0.1.6 =
 

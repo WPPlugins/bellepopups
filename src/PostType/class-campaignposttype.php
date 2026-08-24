@@ -294,6 +294,32 @@ final class CampaignPostType {
 
 		register_post_meta(
 			CampaignRepository::POST_TYPE,
+			Campaign::META_HIGHLIGHT_TEXT,
+			array(
+				'type'              => 'string',
+				'single'            => true,
+				'default'           => '',
+				'sanitize_callback' => array( $this, 'sanitize_highlight_text_meta' ),
+				'auth_callback'     => array( $this, 'can_manage_campaign_meta' ),
+				'show_in_rest'      => false,
+			)
+		);
+
+		register_post_meta(
+			CampaignRepository::POST_TYPE,
+			Campaign::META_HIGHLIGHT_SIZE,
+			array(
+				'type'              => 'integer',
+				'single'            => true,
+				'default'           => VisualStyleService::DEFAULT_HIGHLIGHT_SIZE,
+				'sanitize_callback' => array( $this->visual_style_service, 'normalize_highlight_size' ),
+				'auth_callback'     => array( $this, 'can_manage_campaign_meta' ),
+				'show_in_rest'      => false,
+			)
+		);
+
+		register_post_meta(
+			CampaignRepository::POST_TYPE,
 			Campaign::META_BUTTON_TEXT,
 			array(
 				'type'              => 'string',
@@ -486,6 +512,43 @@ final class CampaignPostType {
 				'show_in_rest'      => false,
 			)
 		);
+
+		register_post_meta(
+			CampaignRepository::POST_TYPE,
+			Campaign::META_HIGHLIGHT_COLOR,
+			array(
+				'type'              => 'string',
+				'single'            => true,
+				'default'           => VisualStyleService::DEFAULT_HIGHLIGHT_COLOR,
+				'sanitize_callback' => array( $this->visual_style_service, 'normalize_highlight_color' ),
+				'auth_callback'     => array( $this, 'can_manage_campaign_meta' ),
+				'show_in_rest'      => false,
+			)
+		);
+
+		$controlled_visual_meta = array(
+			Campaign::META_STYLE_PRESET      => array( VisualStyleService::DEFAULT_STYLE_PRESET, 'normalize_style_preset' ),
+			Campaign::META_SPACING_PRESET    => array( VisualStyleService::DEFAULT_SPACING_PRESET, 'normalize_spacing_preset' ),
+			Campaign::META_TYPOGRAPHY_PRESET => array( VisualStyleService::DEFAULT_TYPOGRAPHY_PRESET, 'normalize_typography_preset' ),
+			Campaign::META_ANIMATION         => array( VisualStyleService::DEFAULT_ANIMATION, 'normalize_animation' ),
+			Campaign::META_TEXT_ALIGNMENT    => array( VisualStyleService::DEFAULT_TEXT_ALIGNMENT, 'normalize_text_alignment' ),
+			Campaign::META_HIGHLIGHT_WEIGHT  => array( VisualStyleService::DEFAULT_HIGHLIGHT_WEIGHT, 'normalize_highlight_weight' ),
+		);
+
+		foreach ( $controlled_visual_meta as $meta_key => $meta_config ) {
+			register_post_meta(
+				CampaignRepository::POST_TYPE,
+				$meta_key,
+				array(
+					'type'              => 'string',
+					'single'            => true,
+					'default'           => $meta_config[0],
+					'sanitize_callback' => array( $this->visual_style_service, $meta_config[1] ),
+					'auth_callback'     => array( $this, 'can_manage_campaign_meta' ),
+					'show_in_rest'      => false,
+				)
+			);
+		}
 
 		register_post_meta(
 			CampaignRepository::POST_TYPE,
@@ -762,6 +825,21 @@ final class CampaignPostType {
 		}
 
 		return substr( $value, 0, 40 );
+	}
+
+	/**
+	 * Sanitize the optional short promotional value for campaign meta.
+	 *
+	 * @param mixed $value Raw value.
+	 */
+	public function sanitize_highlight_text_meta( $value ): string {
+		$value = is_scalar( $value ) ? sanitize_text_field( wp_unslash( (string) $value ) ) : '';
+
+		if ( function_exists( 'mb_substr' ) ) {
+			return mb_substr( $value, 0, 6 );
+		}
+
+		return substr( $value, 0, 6 );
 	}
 
 	/**

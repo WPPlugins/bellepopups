@@ -9,6 +9,7 @@ namespace BellePopups\Admin;
 
 use BellePopups\Service\CampaignImageService;
 use BellePopups\Service\VisualStyleService;
+use BellePopups\Support\AssetVersion;
 use BellePopups\Support\Capabilities;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -40,7 +41,7 @@ final class Assets {
 			'bellepopups-admin-menu',
 			BELLEPOPUPS_URL . 'assets/css/admin-menu.css',
 			array(),
-			BELLEPOPUPS_VERSION
+			AssetVersion::for_path( 'assets/css/admin-menu.css' )
 		);
 
 		$allowed_screens = array(
@@ -62,21 +63,21 @@ final class Assets {
 			'bellepopups-frontend-structure',
 			BELLEPOPUPS_URL . 'assets/css/frontend.css',
 			array(),
-			BELLEPOPUPS_VERSION
+			AssetVersion::for_path( 'assets/css/frontend.css' )
 		);
 
 		wp_enqueue_style(
 			'bellepopups-admin',
 			BELLEPOPUPS_URL . 'assets/css/admin.css',
 			array(),
-			BELLEPOPUPS_VERSION
+			AssetVersion::for_path( 'assets/css/admin.css' )
 		);
 
 		wp_enqueue_script(
 			'bellepopups-admin',
 			BELLEPOPUPS_URL . 'assets/js/admin.js',
 			array( 'jquery' ),
-			BELLEPOPUPS_VERSION,
+			AssetVersion::for_path( 'assets/js/admin.js' ),
 			true
 		);
 
@@ -132,12 +133,6 @@ final class Assets {
 				'buttonPreviewOnly'      => __( 'The button is shown as a reference and does not navigate in this view.', 'bellepopups' ),
 				'defaultPreviewMessage'  => __( 'Message for your clients', 'bellepopups' ),
 				'campaignMessage'        => __( 'Campaign message', 'bellepopups' ),
-				'contrastText'           => __( 'Text on background', 'bellepopups' ),
-				'contrastTitle'          => __( 'Title on background', 'bellepopups' ),
-				'contrastButton'         => __( 'Button text on button', 'bellepopups' ),
-				'contrastClose'          => __( 'Close icon on background', 'bellepopups' ),
-				'contrastPass'           => __( 'Good contrast', 'bellepopups' ),
-				'contrastWarning'        => __( 'Contrast warning: requires at least', 'bellepopups' ),
 				'interactiveColorFactor' => '0.84',
 				'previousMonth'          => __( 'Previous month', 'bellepopups' ),
 				'nextMonth'              => __( 'Next month', 'bellepopups' ),

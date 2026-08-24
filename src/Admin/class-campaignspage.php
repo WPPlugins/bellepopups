@@ -16,6 +16,7 @@ use BellePopups\Service\CampaignStatusService;
 use BellePopups\Service\CampaignTypeService;
 use BellePopups\Service\DeviceRulesService;
 use BellePopups\Service\ScheduleService;
+use BellePopups\Support\AssetVersion;
 use BellePopups\Support\Nonce;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -286,7 +287,7 @@ final class CampaignsPage {
 			</td>
 			<td class="bellepopups-campaign-cell bellepopups-campaign-cell--actions">
 				<div class="bellepopups-row-actions" aria-label="<?php echo esc_attr__( 'Campaign actions', 'bellepopups' ); ?>">
-					<button type="button" class="button-link bellepopups-row-actions__preview" data-bellepopups-list-preview-trigger data-bellepopups-list-preview="<?php echo esc_attr( $preview_json ); ?>" data-bellepopups-frontend-preview-url="<?php echo esc_url( \BellePopups\Frontend\PreviewController::get_preview_url( $campaign->get_id() ) ); ?>">
+					<button type="button" class="button-link bellepopups-row-actions__preview" data-bellepopups-list-preview-trigger data-bellepopups-list-preview="<?php echo esc_attr( $preview_json ); ?>" data-bellepopups-frontend-preview-url="<?php echo esc_url( \BellePopups\Frontend\PreviewController::get_preview_url( $campaign->get_id() ) ); ?>" aria-controls="bellepopups-list-preview" aria-expanded="false" aria-haspopup="dialog">
 						<?php echo esc_html__( 'Preview', 'bellepopups' ); ?>
 					</button>
 
@@ -378,20 +379,29 @@ final class CampaignsPage {
 	 * Render the reusable campaign preview used by the list actions.
 	 */
 	private function render_list_preview(): void {
+		$campaign = new Campaign( 0, '', 'modal', 'draft' );
+		$markup   = $this->campaign_renderer->render_surface( $campaign, CampaignRenderContext::editor( 880 ) );
+		$shell    = base64_encode( $markup ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- Safe transport through an escaped data attribute.
 		?>
-		<div class="bellepopups-test-preview bellepopups-list-preview" data-bellepopups-list-preview-root hidden>
+		<div id="bellepopups-list-preview" class="bellepopups-test-preview bellepopups-list-preview" data-bellepopups-list-preview-root hidden>
 			<div class="bellepopups-test-preview__overlay bellepopups-list-preview__overlay" data-bellepopups-list-preview-overlay hidden></div>
-			<section class="bellepopups-test-preview__campaign bellepopups-list-preview__campaign" data-bellepopups-list-preview-campaign role="status" aria-live="polite" aria-hidden="true">
+			<section class="bellepopups-canonical-test-shell bellepopups-list-preview__shell" data-bellepopups-list-preview-campaign role="dialog" aria-modal="true" aria-label="<?php echo esc_attr__( 'Preview', 'bellepopups' ); ?>" aria-hidden="true">
 				<span class="bellepopups-test-preview__badge bellepopups-list-preview__badge"><?php echo esc_html__( 'Preview', 'bellepopups' ); ?></span>
-				<span class="bellepopups-test-preview__image bellepopups-list-preview__image" data-bellepopups-list-preview-image hidden></span>
-				<span class="bellepopups-test-preview__image-overlay bellepopups-list-preview__image-overlay" data-bellepopups-list-preview-image-overlay hidden></span>
-				<div class="bellepopups-test-preview__content bellepopups-list-preview__content">
-					<p class="bellepopups-test-preview__message bellepopups-list-preview__message" data-bellepopups-list-preview-message></p>
-					<p class="bellepopups-test-preview__trust bellepopups-list-preview__trust" data-bellepopups-list-preview-trust hidden></p>
-					<span class="bellepopups-test-preview__button bellepopups-list-preview__button" data-bellepopups-list-preview-button hidden></span>
-					<button type="button" class="bellepopups-test-preview__close bellepopups-list-preview__close" data-bellepopups-list-preview-close aria-label="<?php echo esc_attr__( 'Close preview', 'bellepopups' ); ?>">
-						<span aria-hidden="true">&times;</span>
-					</button>
+				<button type="button" class="bellepopups-test-preview__close bellepopups-list-preview__close" data-bellepopups-list-preview-close aria-label="<?php echo esc_attr__( 'Close preview', 'bellepopups' ); ?>">
+					<span aria-hidden="true">&times;</span>
+				</button>
+				<div class="bellepopups-canonical-test-host bellepopups-list-preview__host" data-bellepopups-list-preview-frame-host>
+					<iframe
+						class="bellepopups-list-preview__frame bellepopups-canonical-preview-frame"
+						data-bellepopups-list-preview-frame
+						data-bellepopups-frontend-css="<?php echo esc_url( AssetVersion::url( 'assets/css/frontend.css' ) ); ?>"
+						data-bellepopups-canonical-markup="<?php echo esc_attr( $shell ); ?>"
+						data-bellepopups-close-label="<?php echo esc_attr__( 'Close campaign', 'bellepopups' ); ?>"
+						data-preview-device="desktop"
+						title="<?php echo esc_attr__( 'Live campaign preview', 'bellepopups' ); ?>"
+						tabindex="-1"
+						aria-hidden="true"
+					></iframe>
 				</div>
 			</section>
 		</div>
@@ -406,31 +416,39 @@ final class CampaignsPage {
 	 */
 	private function get_preview_data( Campaign $campaign ): array {
 		$image_id  = $campaign->get_image_id();
-		$image_url = $this->get_campaign_preview_image_url( $campaign, 'large' );
+		$image_url = $this->get_campaign_preview_image_url( $campaign, 'medium_large' );
 		$image_alt = $image_id > 0 ? get_post_meta( $image_id, '_wp_attachment_image_alt', true ) : '';
 
 		return array(
-			'id'              => $campaign->get_id(),
-			'title'           => $campaign->get_title(),
-			'type'            => $campaign->get_type(),
-			'typeLabel'       => $this->type_service->get_label( $campaign->get_type() ),
-			'status'          => $campaign->get_status(),
-			'statusLabel'     => $this->status_service->get_label( $campaign->get_status() ),
-			'message'         => '' !== trim( $campaign->get_message() ) ? $campaign->get_message() : __( 'This campaign does not have a main message yet.', 'bellepopups' ),
-			'topLabel'        => $campaign->get_top_label(),
-			'buttonText'      => $campaign->get_button_text(),
-			'hasButton'       => $campaign->is_button_enabled() && ( '' !== trim( $campaign->get_button_text() ) || '' !== trim( $campaign->get_button_url() ) ),
-			'trustText'       => $campaign->get_trust_text(),
-			'bgColor'         => $campaign->get_bg_color(),
-			'titleColor'      => $campaign->get_title_color(),
-			'textColor'       => $campaign->get_text_color(),
-			'accentColor'     => $campaign->get_accent_color(),
-			'buttonTextColor' => $campaign->get_button_text_color(),
-			'closeColor'      => $campaign->get_close_color(),
-			'cornerStyle'     => $campaign->get_corner_style(),
-			'format'          => $campaign->get_campaign_format(),
-			'buttonRadius'    => $campaign->get_button_radius(),
-			'image'           => array(
+			'id'               => $campaign->get_id(),
+			'title'            => $campaign->get_title(),
+			'type'             => $campaign->get_type(),
+			'typeLabel'        => $this->type_service->get_label( $campaign->get_type() ),
+			'status'           => $campaign->get_status(),
+			'statusLabel'      => $this->status_service->get_label( $campaign->get_status() ),
+			'message'          => '' !== trim( $campaign->get_message() ) ? $campaign->get_message() : __( 'This campaign does not have a main message yet.', 'bellepopups' ),
+			'topLabel'         => $campaign->get_top_label(),
+			'highlightText'    => $campaign->get_highlight_text(),
+			'highlightSize'    => $campaign->get_highlight_size(),
+			'highlightColor'   => $campaign->get_highlight_color(),
+			'highlightWeight'  => $campaign->get_highlight_weight(),
+			'buttonText'       => $campaign->get_button_text(),
+			'hasButton'        => $campaign->is_button_enabled() && ( '' !== trim( $campaign->get_button_text() ) || '' !== trim( $campaign->get_button_url() ) ),
+			'trustText'        => $campaign->get_trust_text(),
+			'bgColor'          => $campaign->get_bg_color(),
+			'titleColor'       => $campaign->get_title_color(),
+			'textColor'        => $campaign->get_text_color(),
+			'accentColor'      => $campaign->get_accent_color(),
+			'buttonTextColor'  => $campaign->get_button_text_color(),
+			'closeColor'       => $campaign->get_close_color(),
+			'cornerStyle'      => $campaign->get_corner_style(),
+			'format'           => $campaign->get_campaign_format(),
+			'buttonRadius'     => $campaign->get_button_radius(),
+			'stylePreset'      => $campaign->get_style_preset(),
+			'spacingPreset'    => $campaign->get_spacing_preset(),
+			'typographyPreset' => $campaign->get_typography_preset(),
+			'animation'        => $campaign->get_animation(),
+			'image'            => array(
 				'id'              => $image_id,
 				'url'             => $image_url ? esc_url_raw( $image_url ) : '',
 				'alt'             => is_string( $image_alt ) ? $image_alt : '',
@@ -463,7 +481,7 @@ final class CampaignsPage {
 		}
 
 		if ( $this->uses_cover_reference( $campaign ) ) {
-			return BELLEPOPUPS_URL . 'assets/images/bellepopups-welcome-beauty.jpg';
+			return AssetVersion::url( 'assets/images/bellepopups-welcome-beauty.jpg' );
 		}
 
 		$image_id = $campaign->get_image_id();

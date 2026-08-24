@@ -23,6 +23,7 @@ use BellePopups\Service\FrequencyService;
 use BellePopups\Service\ImageFramingService;
 use BellePopups\Service\ScheduleService;
 use BellePopups\Service\VisualStyleService;
+use BellePopups\Support\AssetVersion;
 use BellePopups\Support\Capabilities;
 use BellePopups\Support\Nonce;
 
@@ -363,6 +364,12 @@ final class CampaignFormPage {
 		$image_layout_matrix       = $this->campaign_image_service->get_layout_compatibility_matrix();
 		$campaign_formats          = $this->visual_style_service->get_campaign_formats();
 		$button_radii              = $this->visual_style_service->get_button_radii();
+		$style_presets             = $this->visual_style_service->get_style_presets();
+		$typography_presets        = $this->visual_style_service->get_typography_presets();
+		$highlight_sizes           = $this->visual_style_service->get_highlight_sizes();
+		$highlight_weights         = $this->visual_style_service->get_highlight_weights();
+		$animations                = $this->visual_style_service->get_animations();
+		$text_alignments           = $this->visual_style_service->get_text_alignments();
 		$preview_type              = $this->type_service->normalize( $data['type'] );
 		$preview_corners           = $this->visual_style_service->normalize_corner_style( $data['corner_style'] );
 		$preview_corner_radius     = $this->visual_style_service->get_corner_radius( $preview_corners );
@@ -371,10 +378,14 @@ final class CampaignFormPage {
 		$preview_button_radius     = $this->visual_style_service->normalize_button_radius( $data['button_radius'] );
 		$preview_image             = $this->campaign_image_service->get_image_data( (int) $data['image_id'] );
 		$preview_image_layout      = $this->campaign_image_service->normalize_layout_for_type( $data['image_layout'], $preview_type );
+		$preview_has_image         = ! empty( $preview_image['url'] ) && 'none' !== $preview_image_layout;
 		$preview_supports_side     = in_array( 'side', $image_layout_matrix[ $preview_type ]['allowed'] ?? array(), true );
+		$preview_extended_content  = ! in_array( $preview_type, array( 'top_bar', 'bottom_bar', 'compact_notice' ), true );
 		$preview_image_position_x  = $this->campaign_image_service->normalize_position_x( $data['image_position_x'] );
 		$preview_image_position_y  = $this->campaign_image_service->normalize_position_y( $data['image_position_y'] );
 		$preview_image_overlay     = $this->campaign_image_service->normalize_overlay( $data['image_overlay'] );
+		$preview_highlight_size    = $this->visual_style_service->normalize_highlight_size( $data['highlight_size'] ?? VisualStyleService::DEFAULT_HIGHLIGHT_SIZE );
+		$preview_highlight_weight  = $this->visual_style_service->normalize_highlight_weight( $data['highlight_weight'] ?? VisualStyleService::DEFAULT_HIGHLIGHT_WEIGHT );
 		$preview_campaign          = $this->create_preview_campaign( $campaign_id, $data );
 		$preview_framing           = $this->image_framing_service->resolve_image_framing( $preview_campaign, CampaignRenderContext::editor( 320 ) );
 		$mobile_height_custom      = null !== $preview_campaign->get_mobile_image_height();
@@ -430,9 +441,9 @@ final class CampaignFormPage {
 
 			<?php
 			$editor_tabs       = array(
-				'content' => __( 'Content', 'bellepopups' ),
 				'format'  => __( 'Visual format', 'bellepopups' ),
 				'image'   => __( 'Image and design', 'bellepopups' ),
+				'content' => __( 'Content', 'bellepopups' ),
 				'design'  => __( 'Colors and borders', 'bellepopups' ),
 				'display' => __( 'Where and when', 'bellepopups' ),
 			);
@@ -445,16 +456,6 @@ final class CampaignFormPage {
 				<input type="hidden" name="bellepopups_action" value="save_campaign" />
 				<input type="hidden" name="campaign_id" value="<?php echo esc_attr( (string) $campaign_id ); ?>" />
 				<input type="hidden" name="global_save_token" value="<?php echo esc_attr( wp_generate_uuid4() ); ?>" />
-
-				<div class="bellepopups-editor-actions" data-bellepopups-editor-actions aria-busy="false">
-					<span class="bellepopups-editor-actions__status" data-bellepopups-save-status role="status" aria-live="polite"></span>
-					<button type="button" class="button bellepopups-button-secondary bellepopups-editor-actions__preview" data-bellepopups-global-preview-trigger aria-controls="bellepopups-test-preview" aria-expanded="false" aria-haspopup="dialog">
-						<?php echo esc_html__( 'Preview', 'bellepopups' ); ?>
-					</button>
-					<button type="button" class="button button-primary bellepopups-button-primary bellepopups-editor-actions__save" data-bellepopups-global-save disabled aria-disabled="true">
-						<span data-bellepopups-global-save-label><?php echo esc_html( $is_edit ? __( 'Save changes', 'bellepopups' ) : __( 'Save draft', 'bellepopups' ) ); ?></span>
-					</button>
-				</div>
 
 				<div class="bellepopups-form-layout bellepopups-editor-layout">
 					<nav class="bellepopups-editor-tabs" aria-label="<?php echo esc_attr__( 'Campaign editor sections', 'bellepopups' ); ?>" role="tablist" data-bellepopups-editor-tabs>
@@ -488,9 +489,9 @@ final class CampaignFormPage {
 					</nav>
 
 					<div class="bellepopups-form-main bellepopups-editor-steps">
-						<section id="bellepopups-editor-panel-content" class="bellepopups-form-card bellepopups-editor-step bellepopups-editor-step--1 bellepopups-editor-step--white bellepopups-form-card--content" aria-labelledby="bellepopups-editor-tab-content" role="tabpanel" data-bellepopups-editor-panel="content">
+						<section id="bellepopups-editor-panel-content" class="bellepopups-form-card bellepopups-editor-step bellepopups-editor-step--3 bellepopups-editor-step--muted bellepopups-form-card--content" aria-labelledby="bellepopups-editor-tab-content" role="tabpanel" data-bellepopups-editor-panel="content" hidden>
 							<div class="bellepopups-editor-step__header">
-								<span class="bellepopups-editor-step__number" aria-hidden="true">1</span>
+								<span class="bellepopups-editor-step__number" aria-hidden="true">3</span>
 								<div class="bellepopups-editor-step__heading">
 									<h2 id="bellepopups-campaign-content-title" class="bellepopups-editor-step__title" tabindex="-1"><?php echo esc_html__( 'Content', 'bellepopups' ); ?></h2>
 									<p class="bellepopups-form-card__intro">
@@ -509,11 +510,80 @@ final class CampaignFormPage {
 								</div>
 
 								<div class="bellepopups-step-group">
-									<div class="bellepopups-field">
+									<div class="bellepopups-field" data-bellepopups-extended-content-control <?php echo $preview_extended_content ? '' : 'hidden'; ?>>
 										<label for="bellepopups-top-label"><?php echo esc_html__( 'Optional top label', 'bellepopups' ); ?></label>
 										<input id="bellepopups-top-label" class="regular-text" type="text" name="top_label" value="<?php echo esc_attr( $data['top_label'] ); ?>" maxlength="40" placeholder="<?php echo esc_attr__( 'Example: Special offer', 'bellepopups' ); ?>" aria-describedby="bellepopups-top-label-description bellepopups-top-label-compatibility" />
 										<p id="bellepopups-top-label-description" class="description"><?php echo esc_html__( 'Appears above the title.', 'bellepopups' ); ?></p>
 										<p id="bellepopups-top-label-compatibility" class="description"><?php echo esc_html__( 'The top bar, bottom bar, and compact notice do not display this label.', 'bellepopups' ); ?></p>
+									</div>
+
+									<div class="bellepopups-field bellepopups-field--highlight" data-bellepopups-extended-content-control <?php echo $preview_extended_content ? '' : 'hidden'; ?>>
+										<label for="bellepopups-highlight-text"><?php echo esc_html__( 'Large offer (optional)', 'bellepopups' ); ?></label>
+										<p id="bellepopups-highlight-help" class="description"><?php echo esc_html__( 'Maximum 6 characters.', 'bellepopups' ); ?></p>
+										<div class="bellepopups-highlight-control">
+											<input id="bellepopups-highlight-text" class="regular-text" type="text" name="highlight_text" value="<?php echo esc_attr( $data['highlight_text'] ); ?>" maxlength="6" placeholder="<?php echo esc_attr__( 'Example: 20%', 'bellepopups' ); ?>" aria-describedby="bellepopups-highlight-help" data-bellepopups-highlight-text />
+											<div class="bellepopups-highlight-options">
+												<fieldset class="bellepopups-choice-field bellepopups-choice-field--highlight" data-bellepopups-choice-field>
+													<legend><?php echo esc_html__( 'Offer size', 'bellepopups' ); ?></legend>
+													<div class="bellepopups-highlight-choice-grid">
+														<?php foreach ( $highlight_sizes as $highlight_size => $highlight_size_data ) : ?>
+															<label class="bellepopups-highlight-choice bellepopups-highlight-choice--size">
+																<input type="radio" name="highlight_size" value="<?php echo esc_attr( (string) $highlight_size ); ?>" <?php checked( $preview_highlight_size, $highlight_size ); ?> data-bellepopups-highlight-size />
+																<span class="bellepopups-highlight-choice__sample" style="--bellepopups-highlight-sample-size: <?php echo esc_attr( (string) ( 22 + ( ( $highlight_size - 48 ) / 4 ) ) ); ?>px;" aria-hidden="true">20%</span>
+																<span class="bellepopups-highlight-choice__label"><?php echo esc_html( $highlight_size_data['label'] ); ?></span>
+															</label>
+														<?php endforeach; ?>
+													</div>
+												</fieldset>
+												<fieldset class="bellepopups-choice-field bellepopups-choice-field--highlight" data-bellepopups-choice-field>
+													<legend><?php echo esc_html__( 'Offer weight', 'bellepopups' ); ?></legend>
+													<div class="bellepopups-highlight-choice-grid">
+														<?php foreach ( $highlight_weights as $highlight_weight => $highlight_weight_data ) : ?>
+															<label class="bellepopups-highlight-choice bellepopups-highlight-choice--weight">
+																<input type="radio" name="highlight_weight" value="<?php echo esc_attr( $highlight_weight ); ?>" <?php checked( $preview_highlight_weight, $highlight_weight ); ?> data-bellepopups-highlight-weight />
+																<span class="bellepopups-highlight-choice__sample" style="--bellepopups-highlight-sample-weight: <?php echo esc_attr( (string) $highlight_weight_data['value'] ); ?>;" aria-hidden="true">20%</span>
+																<span class="bellepopups-highlight-choice__label"><?php echo esc_html( $highlight_weight_data['label'] ); ?></span>
+															</label>
+														<?php endforeach; ?>
+													</div>
+												</fieldset>
+											</div>
+										</div>
+									</div>
+
+									<div class="bellepopups-visual-choice-groups">
+										<fieldset class="bellepopups-choice-field bellepopups-choice-field--visual-setting" data-bellepopups-choice-field>
+											<legend><?php echo esc_html__( 'Title style', 'bellepopups' ); ?></legend>
+											<p class="description"><?php echo esc_html__( 'Choose the visual strength of the title while keeping your website font.', 'bellepopups' ); ?></p>
+											<div class="bellepopups-radio-card-grid bellepopups-radio-card-grid--visual-setting">
+												<?php if ( VisualStyleService::LEGACY_VALUE === $data['typography_preset'] ) : ?>
+													<label class="bellepopups-radio-card bellepopups-radio-card--visual-setting">
+														<input type="radio" name="typography_preset" value="legacy" checked data-bellepopups-typography-preset data-bellepopups-option-label="<?php echo esc_attr__( 'Original', 'bellepopups' ); ?>" />
+														<span class="bellepopups-visual-setting-preview bellepopups-visual-setting-preview--type-legacy" aria-hidden="true"><strong>Aa</strong><i></i></span>
+														<span class="bellepopups-radio-card__body"><span class="bellepopups-radio-card__title"><?php echo esc_html__( 'Original', 'bellepopups' ); ?></span><span><?php echo esc_html__( 'Keeps this older campaign unchanged.', 'bellepopups' ); ?></span></span>
+													</label>
+												<?php endif; ?>
+												<?php foreach ( $typography_presets as $typography_preset => $typography_data ) : ?>
+													<label class="bellepopups-radio-card bellepopups-radio-card--visual-setting">
+														<input type="radio" name="typography_preset" value="<?php echo esc_attr( $typography_preset ); ?>" <?php checked( $data['typography_preset'], $typography_preset ); ?> data-bellepopups-typography-preset data-bellepopups-option-label="<?php echo esc_attr( $typography_data['label'] ); ?>" />
+														<span class="bellepopups-visual-setting-preview bellepopups-visual-setting-preview--type-<?php echo esc_attr( $typography_preset ); ?>" aria-hidden="true"><strong>Aa</strong><i></i></span>
+														<span class="bellepopups-radio-card__body"><span class="bellepopups-radio-card__title"><?php echo esc_html( $typography_data['label'] ); ?></span><span><?php echo esc_html( $typography_data['description'] ); ?></span></span>
+													</label>
+												<?php endforeach; ?>
+											</div>
+										</fieldset>
+										<fieldset class="bellepopups-choice-field bellepopups-choice-field--text-alignment" data-bellepopups-choice-field>
+											<legend><?php echo esc_html__( 'Text alignment', 'bellepopups' ); ?></legend>
+											<div class="bellepopups-radio-card-grid bellepopups-radio-card-grid--text-alignment">
+												<?php foreach ( $text_alignments as $text_alignment => $text_alignment_data ) : ?>
+													<label class="bellepopups-radio-card bellepopups-radio-card--text-alignment">
+														<input type="radio" name="text_alignment" value="<?php echo esc_attr( $text_alignment ); ?>" <?php checked( $data['text_alignment'], $text_alignment ); ?> data-bellepopups-text-alignment data-bellepopups-option-label="<?php echo esc_attr( $text_alignment_data['label'] ); ?>" />
+														<span class="bellepopups-text-alignment-preview bellepopups-text-alignment-preview--<?php echo esc_attr( $text_alignment ); ?>" aria-hidden="true"><i></i><i></i><i></i></span>
+														<span class="bellepopups-radio-card__body"><span class="bellepopups-radio-card__title"><?php echo esc_html( $text_alignment_data['label'] ); ?></span></span>
+													</label>
+												<?php endforeach; ?>
+											</div>
+										</fieldset>
 									</div>
 
 									<div class="bellepopups-field">
@@ -521,7 +591,7 @@ final class CampaignFormPage {
 										<textarea id="bellepopups-message" name="message" rows="1" required placeholder="<?php echo esc_attr__( 'Example: 20% off your next purchase', 'bellepopups' ); ?>"><?php echo esc_textarea( $data['message'] ); ?></textarea>
 									</div>
 
-									<div class="bellepopups-field">
+									<div class="bellepopups-field" data-bellepopups-extended-content-control <?php echo $preview_extended_content ? '' : 'hidden'; ?>>
 										<label for="bellepopups-trust-text"><?php echo esc_html__( 'Optional support phrase', 'bellepopups' ); ?></label>
 										<input id="bellepopups-trust-text" class="regular-text" type="text" name="trust_text" value="<?php echo esc_attr( $data['trust_text'] ); ?>" maxlength="120" placeholder="<?php echo esc_attr__( 'Example: Valid while stocks last', 'bellepopups' ); ?>" aria-describedby="bellepopups-trust-text-compatibility" />
 										<p id="bellepopups-trust-text-compatibility" class="description"><?php echo esc_html__( 'Some compact formats, such as the top and bottom bars and compact notice, do not display this text.', 'bellepopups' ); ?></p>
@@ -570,12 +640,12 @@ final class CampaignFormPage {
 								</p>
 							</div>
 
-							<?php $this->render_step_navigation( false, true ); ?>
+							<?php $this->render_step_navigation( true, true ); ?>
 							</div>
 						</section>
-						<section id="bellepopups-editor-panel-format" class="bellepopups-form-card bellepopups-editor-step bellepopups-editor-step--2 bellepopups-editor-step--muted bellepopups-form-card--format" aria-labelledby="bellepopups-editor-tab-format" role="tabpanel" data-bellepopups-editor-panel="format">
+						<section id="bellepopups-editor-panel-format" class="bellepopups-form-card bellepopups-editor-step bellepopups-editor-step--1 bellepopups-editor-step--white bellepopups-form-card--format" aria-labelledby="bellepopups-editor-tab-format" role="tabpanel" data-bellepopups-editor-panel="format">
 							<div class="bellepopups-editor-step__header">
-								<span class="bellepopups-editor-step__number" aria-hidden="true">2</span>
+								<span class="bellepopups-editor-step__number" aria-hidden="true">1</span>
 								<div class="bellepopups-editor-step__heading">
 									<h2 id="bellepopups-campaign-settings-title" class="bellepopups-editor-step__title" tabindex="-1"><?php echo esc_html__( 'Visual format', 'bellepopups' ); ?></h2>
 									<p class="bellepopups-form-card__intro">
@@ -591,12 +661,25 @@ final class CampaignFormPage {
 								<div class="bellepopups-radio-card-grid bellepopups-radio-card-grid--type">
 									<?php
 									foreach ( $this->type_service->get_types() as $type => $type_data ) :
-										$thumbnail_filename = $this->preset_service->get_type_thumbnail_filename( $type );
+										$type_preview_data = $this->preset_service->get_type_preview_data( $type );
+										$type_preview_json = wp_json_encode( $type_preview_data );
+										$type_preview_json = is_string( $type_preview_json ) ? $type_preview_json : '{}';
 										?>
 										<label class="bellepopups-radio-card bellepopups-radio-card--type">
 											<input id="bellepopups-type-<?php echo esc_attr( $type ); ?>" type="radio" name="type" value="<?php echo esc_attr( $type ); ?>" required <?php checked( $data['type'], $type ); ?> data-bellepopups-summary-source="type" data-bellepopups-option-label="<?php echo esc_attr( $type_data['label'] ); ?>" />
-											<span class="bellepopups-option-preview bellepopups-option-preview--type bellepopups-option-preview--type-<?php echo esc_attr( str_replace( '_', '-', $type ) ); ?>" aria-hidden="true">
-												<img src="<?php echo esc_url( BELLEPOPUPS_URL . 'assets/images/campaign-presets/' . $thumbnail_filename ); ?>" alt="" loading="lazy" decoding="async" />
+											<span class="bellepopups-option-preview bellepopups-option-preview--type bellepopups-option-preview--type-<?php echo esc_attr( str_replace( '_', '-', $type ) ); ?>" data-bellepopups-type-thumbnail data-bellepopups-type-thumbnail-config="<?php echo esc_attr( $type_preview_json ); ?>" aria-hidden="true">
+												<span class="bellepopups-type-thumbnail__stage bellepopups-canonical-preview-host">
+													<iframe
+												class="bellepopups-type-thumbnail__frame bellepopups-canonical-preview-frame"
+												data-bellepopups-type-thumbnail-frame
+												data-preview-device="desktop"
+												data-bellepopups-frontend-css="<?php echo esc_url( AssetVersion::url( 'assets/css/frontend.css' ) ); ?>"
+												data-bellepopups-canonical-markup="<?php echo esc_attr( $preview_markup_encoded ); ?>"
+												title="<?php echo esc_attr__( 'Template design preview', 'bellepopups' ); ?>"
+												tabindex="-1"
+														aria-hidden="true"
+													></iframe>
+												</span>
 											</span>
 											<span class="bellepopups-radio-card__body">
 												<span class="bellepopups-radio-card__title"><?php echo esc_html( $type_data['label'] ); ?></span>
@@ -606,12 +689,33 @@ final class CampaignFormPage {
 								</div>
 							</fieldset>
 
-							<?php $this->render_step_navigation( true, true ); ?>
+							<fieldset class="bellepopups-choice-field bellepopups-choice-field--animation" data-bellepopups-choice-field>
+								<legend><?php echo esc_html__( 'Entrance animation', 'bellepopups' ); ?></legend>
+								<div class="bellepopups-radio-card-grid bellepopups-radio-card-grid--animation">
+									<?php if ( VisualStyleService::LEGACY_VALUE === $data['animation'] ) : ?>
+										<label class="bellepopups-radio-card bellepopups-radio-card--animation">
+											<input type="radio" name="animation" value="legacy" checked data-bellepopups-animation data-bellepopups-option-label="<?php echo esc_attr__( 'Original campaign animation', 'bellepopups' ); ?>" />
+											<span class="bellepopups-animation-preview bellepopups-animation-preview--legacy" aria-hidden="true"><span></span><i></i></span>
+											<span class="bellepopups-radio-card__body"><span class="bellepopups-radio-card__title"><?php echo esc_html__( 'Original campaign animation', 'bellepopups' ); ?></span></span>
+										</label>
+									<?php endif; ?>
+									<?php foreach ( $animations as $animation => $animation_data ) : ?>
+										<label class="bellepopups-radio-card bellepopups-radio-card--animation">
+											<input type="radio" name="animation" value="<?php echo esc_attr( $animation ); ?>" <?php checked( $data['animation'], $animation ); ?> data-bellepopups-animation data-bellepopups-option-label="<?php echo esc_attr( $animation_data['label'] ); ?>" />
+											<span class="bellepopups-animation-preview bellepopups-animation-preview--<?php echo esc_attr( $animation ); ?>" aria-hidden="true"><span></span><i></i></span>
+											<span class="bellepopups-radio-card__body"><span class="bellepopups-radio-card__title"><?php echo esc_html( $animation_data['label'] ); ?></span></span>
+										</label>
+									<?php endforeach; ?>
+								</div>
+								<p class="description"><?php echo esc_html__( 'A short, accessible entrance. Reduced-motion preferences always take priority.', 'bellepopups' ); ?></p>
+							</fieldset>
+
+							<?php $this->render_step_navigation( false, true ); ?>
 							</div>
 						</section>
-						<section id="bellepopups-editor-panel-image" class="bellepopups-form-card bellepopups-editor-step bellepopups-editor-step--3 bellepopups-editor-step--white bellepopups-form-card--image" aria-labelledby="bellepopups-editor-tab-image" role="tabpanel" data-bellepopups-editor-panel="image">
+						<section id="bellepopups-editor-panel-image" class="bellepopups-form-card bellepopups-editor-step bellepopups-editor-step--2 bellepopups-editor-step--muted bellepopups-form-card--image" aria-labelledby="bellepopups-editor-tab-image" role="tabpanel" data-bellepopups-editor-panel="image" hidden>
 							<div class="bellepopups-editor-step__header">
-								<span class="bellepopups-editor-step__number" aria-hidden="true">3</span>
+								<span class="bellepopups-editor-step__number" aria-hidden="true">2</span>
 								<div class="bellepopups-editor-step__heading">
 									<h2 id="bellepopups-campaign-image-title" class="bellepopups-editor-step__title" tabindex="-1"><?php echo esc_html__( 'Image and design', 'bellepopups' ); ?></h2>
 									<p class="bellepopups-form-card__intro">
@@ -673,26 +777,27 @@ final class CampaignFormPage {
 								<?php endif; ?>><?php echo esc_html__( 'On narrow screens, side images automatically move above the content to keep the text readable. The selected side position is preserved on tablets and desktops.', 'bellepopups' ); ?></p>
 							</fieldset>
 
-							<section class="bellepopups-image-framing" aria-labelledby="bellepopups-image-framing-title" data-bellepopups-image-framing>
+							<section class="bellepopups-image-framing" aria-labelledby="bellepopups-image-framing-title" data-bellepopups-image-framing <?php echo $preview_has_image ? '' : 'hidden'; ?>>
 								<h3 id="bellepopups-image-framing-title"><?php echo esc_html__( 'Image framing', 'bellepopups' ); ?></h3>
-								<div class="bellepopups-image-framing__tabs" role="tablist" aria-label="<?php echo esc_attr__( 'Image framing', 'bellepopups' ); ?>">
+								<div class="bellepopups-image-framing__tabs" role="tablist" aria-label="<?php echo esc_attr__( 'Image framing', 'bellepopups' ); ?>" data-bellepopups-image-framing-tabs <?php echo $preview_has_image && 'side' === $preview_image_layout ? '' : 'hidden'; ?>>
 									<button id="bellepopups-image-framing-tab-desktop" class="bellepopups-image-framing__tab is-active" type="button" role="tab" aria-selected="true" aria-controls="bellepopups-image-framing-panel-desktop" tabindex="0" data-bellepopups-image-framing-tab="desktop">
 										<?php echo esc_html__( 'Desktop and tablet', 'bellepopups' ); ?>
 									</button>
-									<button id="bellepopups-image-framing-tab-mobile" class="bellepopups-image-framing__tab" type="button" role="tab" aria-selected="false" aria-controls="bellepopups-image-framing-panel-mobile" tabindex="-1" data-bellepopups-image-framing-tab="mobile">
+									<button id="bellepopups-image-framing-tab-mobile" class="bellepopups-image-framing__tab" type="button" role="tab" aria-selected="false" aria-controls="bellepopups-image-framing-panel-mobile" tabindex="-1" data-bellepopups-image-framing-tab="mobile" <?php echo $preview_has_image && 'side' === $preview_image_layout ? '' : 'hidden disabled aria-disabled="true"'; ?>>
 										<?php echo esc_html__( 'Mobile', 'bellepopups' ); ?>
 									</button>
 								</div>
 
 								<div id="bellepopups-image-framing-panel-desktop" class="bellepopups-image-framing__panel" role="tabpanel" aria-labelledby="bellepopups-image-framing-tab-desktop" data-bellepopups-image-framing-panel="desktop">
 									<div class="bellepopups-form-grid bellepopups-form-grid--image-framing">
-										<div class="bellepopups-field bellepopups-field--range bellepopups-field--image-frame-size">
+										<div class="bellepopups-field bellepopups-field--range bellepopups-field--image-frame-size" data-bellepopups-side-image-size-control <?php if ( ! $preview_has_image || 'side' !== $preview_image_layout ) : ?>
+											hidden
+										<?php endif; ?>>
 											<div class="bellepopups-range-heading">
-												<label for="bellepopups-image-frame-size"><?php echo esc_html__( 'Image frame size', 'bellepopups' ); ?></label>
+												<label for="bellepopups-image-frame-size"><?php echo esc_html__( 'Side image size', 'bellepopups' ); ?></label>
 												<span class="bellepopups-range-value" data-bellepopups-image-frame-size-value><?php echo esc_html( (string) $preview_image_frame_size ); ?> %</span>
 											</div>
 											<input id="bellepopups-image-frame-size" type="range" name="image_frame_size" value="<?php echo esc_attr( (string) $preview_image_frame_size ); ?>" min="<?php echo esc_attr( (string) ImageFramingService::MIN_DESKTOP_FRAME_SIZE ); ?>" max="<?php echo esc_attr( (string) ImageFramingService::MAX_DESKTOP_FRAME_SIZE ); ?>" step="1" aria-valuenow="<?php echo esc_attr( (string) $preview_image_frame_size ); ?>" aria-valuetext="<?php echo esc_attr( sprintf( '%d %%', $preview_image_frame_size ) ); ?>" data-bellepopups-image-frame-size />
-											<p class="description"><?php echo esc_html__( 'Controls the size of the side image while the popup has enough width.', 'bellepopups' ); ?></p>
 										</div>
 
 										<div class="bellepopups-field bellepopups-field--range bellepopups-field--image-position-x">
@@ -754,15 +859,17 @@ final class CampaignFormPage {
 								</div>
 							</section>
 
-							<div class="bellepopups-form-grid bellepopups-form-grid--image-controls">
+							<div class="bellepopups-form-grid bellepopups-form-grid--image-controls" data-bellepopups-background-image-controls <?php if ( ! $preview_has_image || 'background' !== $preview_image_layout ) : ?>
+								hidden
+							<?php endif; ?>>
 
 								<div class="bellepopups-field bellepopups-field--range bellepopups-field--image-overlay" data-bellepopups-image-dependent-control>
 									<div class="bellepopups-range-heading">
-										<label for="bellepopups-image-overlay"><?php echo esc_html__( 'Darken image', 'bellepopups' ); ?></label>
+										<label for="bellepopups-image-overlay"><?php echo esc_html__( 'Overlay intensity', 'bellepopups' ); ?></label>
 										<span class="bellepopups-range-value" data-bellepopups-image-overlay-value><?php echo esc_html( (string) $preview_image_overlay ); ?> %</span>
 									</div>
 									<input id="bellepopups-image-overlay" type="range" name="image_overlay" value="<?php echo esc_attr( (string) $data['image_overlay'] ); ?>" min="0" max="80" step="5" aria-valuemin="0" aria-valuemax="80" aria-valuenow="<?php echo esc_attr( (string) $preview_image_overlay ); ?>" aria-valuetext="<?php echo esc_attr( sprintf( '%d %%', $preview_image_overlay ) ); ?>" aria-describedby="bellepopups-image-overlay-availability" data-bellepopups-image-overlay data-bellepopups-image-dependent-input />
-									<p class="description"><?php echo esc_html__( 'Improves readability.', 'bellepopups' ); ?></p>
+									<p class="description"><?php echo esc_html__( 'Adjusts how much the overlay color blends with the image.', 'bellepopups' ); ?></p>
 									<p id="bellepopups-image-overlay-availability" class="description bellepopups-image-dependent-message" data-bellepopups-image-dependent-message hidden><?php echo esc_html__( 'Available only with a background image.', 'bellepopups' ); ?></p>
 								</div>
 
@@ -788,7 +895,7 @@ final class CampaignFormPage {
 							</div>
 						</section>
 
-						<section id="bellepopups-editor-panel-design" class="bellepopups-form-card bellepopups-editor-step bellepopups-editor-step--4 bellepopups-editor-step--muted bellepopups-form-card--design" aria-labelledby="bellepopups-editor-tab-design" role="tabpanel" data-bellepopups-editor-panel="design">
+						<section id="bellepopups-editor-panel-design" class="bellepopups-form-card bellepopups-editor-step bellepopups-editor-step--4 bellepopups-editor-step--white bellepopups-form-card--design" aria-labelledby="bellepopups-editor-tab-design" role="tabpanel" data-bellepopups-editor-panel="design" hidden>
 							<div class="bellepopups-editor-step__header">
 								<span class="bellepopups-editor-step__number" aria-hidden="true">4</span>
 								<div class="bellepopups-editor-step__heading">
@@ -800,9 +907,61 @@ final class CampaignFormPage {
 							</div>
 
 							<div class="bellepopups-editor-step__body">
+							<?php // translators: %s: Name of the selected visual style. ?>
+							<section class="bellepopups-style-presets" aria-labelledby="bellepopups-style-presets-title" data-bellepopups-style-presets data-selected-template="<?php echo esc_attr__( '%s style selected.', 'bellepopups' ); ?>" data-custom-label="<?php echo esc_attr__( 'Custom appearance.', 'bellepopups' ); ?>">
+								<div class="bellepopups-choice-heading">
+									<div>
+										<h3 id="bellepopups-style-presets-title"><?php echo esc_html__( 'Visual style', 'bellepopups' ); ?></h3>
+										<p class="description"><?php echo esc_html__( 'Applies appearance only. Your text, links, display rules, and campaign status stay unchanged.', 'bellepopups' ); ?></p>
+									</div>
+								</div>
+								<input type="hidden" name="style_preset" value="<?php echo esc_attr( (string) $data['style_preset'] ); ?>" data-bellepopups-style-preset-value />
+								<div class="bellepopups-style-preset-grid" role="group" aria-label="<?php echo esc_attr__( 'Visual style presets', 'bellepopups' ); ?>">
+									<?php foreach ( $style_presets as $style_preset => $style_data ) : ?>
+										<?php
+										$style_values = $style_data['values'];
+										$style_json   = wp_json_encode( $style_values );
+										$style_json   = false === $style_json ? '{}' : $style_json;
+										$swatch_style = sprintf(
+											'--bellepopups-style-surface:%1$s;--bellepopups-style-title:%2$s;--bellepopups-style-accent:%3$s;',
+											esc_attr( (string) $style_values['bg_color'] ),
+											esc_attr( (string) $style_values['title_color'] ),
+											esc_attr( (string) $style_values['accent_color'] )
+										);
+										?>
+									<button type="button" class="bellepopups-style-preset<?php echo $data['style_preset'] === $style_preset ? ' is-selected' : ''; ?>" data-bellepopups-style-preset="<?php echo esc_attr( $style_preset ); ?>" data-bellepopups-style-values="<?php echo esc_attr( $style_json ); ?>" aria-pressed="<?php echo $data['style_preset'] === $style_preset ? 'true' : 'false'; ?>">
+											<span class="bellepopups-style-preset__preview" style="<?php echo esc_attr( $swatch_style ); ?>" aria-hidden="true"><span></span><i></i></span>
+											<span class="bellepopups-style-preset__body"><strong><?php echo esc_html( $style_data['label'] ); ?></strong><span><?php echo esc_html( $style_data['description'] ); ?></span></span>
+										</button>
+									<?php endforeach; ?>
+								</div>
+								<p class="description bellepopups-style-preset-status" data-bellepopups-style-preset-status aria-live="polite">
+									<?php
+									if ( isset( $style_presets[ $data['style_preset'] ] ) ) {
+										echo esc_html( sprintf( /* translators: %s: visual style name. */ __( '%s style selected.', 'bellepopups' ), $style_presets[ $data['style_preset'] ]['label'] ) );
+									} elseif ( VisualStyleService::LEGACY_VALUE === $data['style_preset'] ) {
+										echo esc_html__( 'This campaign keeps its original 0.1.x appearance until you choose a style.', 'bellepopups' );
+									} else {
+										echo esc_html__( 'Custom appearance.', 'bellepopups' );
+									}
+									?>
+								</p>
+							</section>
+
 							<div class="bellepopups-form-grid bellepopups-form-grid--colors">
 								<?php $this->color_control->render( 'bellepopups-bg-color', 'bg_color', __( 'Background color', 'bellepopups' ), (string) $data['bg_color'], array( 'data-bellepopups-preview-bg' => '' ) ); ?>
 								<?php $this->color_control->render( 'bellepopups-title-color', 'title_color', __( 'Title color', 'bellepopups' ), (string) $data['title_color'], array( 'data-bellepopups-preview-title' => '' ) ); ?>
+								<?php
+								$this->color_control->render(
+									'bellepopups-highlight-color',
+									'highlight_color',
+									__( 'Large offer color', 'bellepopups' ),
+									(string) $data['highlight_color'],
+									array( 'data-bellepopups-preview-highlight-color' => '' ),
+									'',
+									array( 'data-bellepopups-extended-content-control' => '' ) + ( $preview_extended_content ? array() : array( 'hidden' => '' ) )
+								);
+								?>
 								<?php $this->color_control->render( 'bellepopups-text-color', 'text_color', __( 'Text color', 'bellepopups' ), (string) $data['text_color'], array( 'data-bellepopups-preview-text' => '' ) ); ?>
 								<?php $this->color_control->render( 'bellepopups-accent-color', 'accent_color', __( 'Button color', 'bellepopups' ), (string) $data['accent_color'], array( 'data-bellepopups-preview-accent' => '' ) ); ?>
 								<?php
@@ -821,17 +980,8 @@ final class CampaignFormPage {
 								?>
 								<?php $this->color_control->render( 'bellepopups-close-color', 'close_color', __( 'Close X color', 'bellepopups' ), (string) $data['close_color'], array( 'data-bellepopups-preview-close' => '' ) ); ?>
 							</div>
-							<div class="bellepopups-contrast-panel" data-bellepopups-contrast-panel aria-live="polite">
-								<strong><?php echo esc_html__( 'Contrast check', 'bellepopups' ); ?></strong>
-								<ul>
-									<li data-bellepopups-contrast-pair="title" data-foreground="title_color" data-background="bg_color" data-threshold="4.5"></li>
-									<li data-bellepopups-contrast-pair="text" data-foreground="text_color" data-background="bg_color" data-threshold="4.5"></li>
-									<li data-bellepopups-contrast-pair="button" data-foreground="button_text_color" data-background="accent_color" data-threshold="4.5"></li>
-									<li data-bellepopups-contrast-pair="close" data-foreground="close_color" data-background="bg_color" data-threshold="3"></li>
-								</ul>
-							</div>
 							<div class="bellepopups-field bellepopups-field--corner-style">
-								<label for="bellepopups-corner-style"><?php echo esc_html__( 'Corner shape', 'bellepopups' ); ?></label>
+								<label for="bellepopups-corner-style"><?php echo esc_html__( 'Popup corner shape', 'bellepopups' ); ?></label>
 								<select id="bellepopups-corner-style" name="corner_style" data-bellepopups-preview-corners>
 									<?php foreach ( $this->visual_style_service->get_corner_styles() as $corner_style => $corner_data ) : ?>
 										<option value="<?php echo esc_attr( $corner_style ); ?>" <?php selected( $data['corner_style'], $corner_style ); ?>>
@@ -845,6 +995,9 @@ final class CampaignFormPage {
 								<div class="bellepopups-choice-heading">
 									<span><?php echo esc_html__( 'Button shape', 'bellepopups' ); ?></span>
 								</div>
+								<p class="description bellepopups-button-disabled-message" data-bellepopups-button-disabled-message hidden>
+									<?php echo esc_html__( 'Enable “Show button” to edit these options.', 'bellepopups' ); ?>
+								</p>
 								<fieldset class="bellepopups-button-radius-options" data-bellepopups-button-radius-fieldset>
 									<legend class="screen-reader-text"><?php echo esc_html__( 'Button shape', 'bellepopups' ); ?></legend>
 									<div class="bellepopups-radio-card-grid bellepopups-radio-card-grid--button-radius">
@@ -862,10 +1015,11 @@ final class CampaignFormPage {
 									</div>
 								</fieldset>
 							</div>
+
 							<?php $this->render_step_navigation( true, true ); ?>
 							</div>
 						</section>
-						<section id="bellepopups-editor-panel-display" class="bellepopups-form-card bellepopups-editor-step bellepopups-editor-step--5 bellepopups-editor-step--white bellepopups-form-card--display" aria-labelledby="bellepopups-editor-tab-display" role="tabpanel" data-bellepopups-editor-panel="display">
+						<section id="bellepopups-editor-panel-display" class="bellepopups-form-card bellepopups-editor-step bellepopups-editor-step--5 bellepopups-editor-step--white bellepopups-form-card--display" aria-labelledby="bellepopups-editor-tab-display" role="tabpanel" data-bellepopups-editor-panel="display" hidden>
 							<div class="bellepopups-editor-step__header">
 								<span class="bellepopups-editor-step__number" aria-hidden="true">5</span>
 								<div class="bellepopups-editor-step__heading">
@@ -1009,16 +1163,8 @@ final class CampaignFormPage {
 									<dd data-bellepopups-summary-target="status"><?php echo esc_html( $this->status_service->get_label( (string) $data['status'] ) ); ?></dd>
 								</div>
 								<div>
-									<dt><?php echo esc_html__( 'Image', 'bellepopups' ); ?></dt>
-									<dd data-bellepopups-summary-target="image"><?php echo esc_html( ! empty( $preview_image['url'] ) && 'none' !== $preview_image_layout ? ( $image_layouts[ $preview_image_layout ]['label'] ?? __( 'With image', 'bellepopups' ) ) : __( 'No image', 'bellepopups' ) ); ?></dd>
-								</div>
-								<div>
 									<dt><?php echo esc_html__( 'Button', 'bellepopups' ); ?></dt>
 									<dd data-bellepopups-summary-target="button"><?php echo esc_html( $this->get_button_summary_for_form( $data, $button_radii ) ); ?></dd>
-								</div>
-								<div>
-									<dt><?php echo esc_html__( 'Device', 'bellepopups' ); ?></dt>
-									<dd data-bellepopups-summary-target="device"><?php echo esc_html( $this->device_rules_service->get_label( (string) $data['device_scope'] ) ); ?></dd>
 								</div>
 								<div>
 									<dt><?php echo esc_html__( 'Location', 'bellepopups' ); ?></dt>
@@ -1028,49 +1174,33 @@ final class CampaignFormPage {
 									<dt><?php echo esc_html__( 'Schedule', 'bellepopups' ); ?></dt>
 									<dd data-bellepopups-summary-target="schedule"><?php echo esc_html( $this->get_schedule_summary_for_form( $data ) ); ?></dd>
 								</div>
-								<div>
-									<dt><?php echo esc_html__( 'Appearance timing', 'bellepopups' ); ?></dt>
-									<dd data-bellepopups-summary-target="trigger"><?php echo esc_html( $timing_triggers[ $trigger_type ]['label'] ); ?></dd>
-								</div>
-								<div>
-									<dt><?php echo esc_html__( 'Frequency', 'bellepopups' ); ?></dt>
-									<dd data-bellepopups-summary-target="frequency"><?php echo esc_html( $frequency_types[ $frequency_type ]['label'] ); ?></dd>
-								</div>
 							</dl>
 						</section>
 
-						<section class="bellepopups-live-preview bellepopups-live-preview--<?php echo esc_attr( str_replace( '_', '-', $preview_type ) ); ?> bellepopups-live-preview--corners-<?php echo esc_attr( $preview_corners ); ?> bellepopups-live-preview--format-<?php echo esc_attr( $preview_format ); ?> bellepopups-live-preview--button-<?php echo esc_attr( $preview_button_radius ); ?> bellepopups-live-preview--image-<?php echo esc_attr( $preview_image_layout ); ?> <?php echo ! empty( $preview_image['url'] ) && 'none' !== $preview_image_layout ? 'bellepopups-live-preview--has-image' : ''; ?> is-desktop-preview" data-bellepopups-live-preview data-preview-device="desktop" style="<?php echo esc_attr( $preview_style ); ?>">
+						<section class="bellepopups-live-preview bellepopups-live-preview--<?php echo esc_attr( str_replace( '_', '-', $preview_type ) ); ?> bellepopups-live-preview--corners-<?php echo esc_attr( $preview_corners ); ?> bellepopups-live-preview--format-<?php echo esc_attr( $preview_format ); ?> bellepopups-live-preview--button-<?php echo esc_attr( $preview_button_radius ); ?> bellepopups-live-preview--image-<?php echo esc_attr( $preview_image_layout ); ?> <?php echo $preview_has_image ? 'bellepopups-live-preview--has-image' : ''; ?> is-desktop-preview" data-bellepopups-live-preview data-preview-device="desktop" style="<?php echo esc_attr( $preview_style ); ?>">
 							<div class="bellepopups-live-preview__header">
 								<h2><?php echo esc_html__( 'Preview', 'bellepopups' ); ?></h2>
 								<div class="bellepopups-live-preview__device-toggle" role="group" aria-label="<?php echo esc_attr__( 'Preview size', 'bellepopups' ); ?>">
-									<button type="button" class="bellepopups-live-preview__device is-active" data-bellepopups-preview-device="desktop" aria-label="<?php echo esc_attr__( 'Desktop preview', 'bellepopups' ); ?>" title="<?php echo esc_attr__( 'Desktop preview', 'bellepopups' ); ?>" aria-pressed="true">
+									<button type="button" class="bellepopups-live-preview__device is-active" data-bellepopups-preview-device="desktop" aria-label="<?php echo esc_attr__( 'Desktop preview', 'bellepopups' ); ?>" aria-pressed="true">
 										<svg class="bellepopups-live-preview__device-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
 											<rect x="4" y="5" width="16" height="11" rx="2"></rect>
 											<path d="M12 16v4"></path>
 											<path d="M9 20h6"></path>
 										</svg>
 									</button>
-									<button type="button" class="bellepopups-live-preview__device" data-bellepopups-preview-device="tablet" aria-label="<?php echo esc_attr__( 'Tablet preview', 'bellepopups' ); ?>" title="<?php echo esc_attr__( 'Tablet preview', 'bellepopups' ); ?>" aria-pressed="false">
+									<button type="button" class="bellepopups-live-preview__device" data-bellepopups-preview-device="tablet" aria-label="<?php echo esc_attr__( 'Tablet preview', 'bellepopups' ); ?>" aria-pressed="false">
 										<svg class="bellepopups-live-preview__device-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
 											<rect x="5" y="3" width="14" height="18" rx="2.5"></rect>
 											<circle cx="12" cy="18" r="0.7"></circle>
 										</svg>
 									</button>
-									<button type="button" class="bellepopups-live-preview__device" data-bellepopups-preview-device="mobile" aria-label="<?php echo esc_attr__( 'Mobile preview', 'bellepopups' ); ?>" title="<?php echo esc_attr__( 'Mobile preview', 'bellepopups' ); ?>" aria-pressed="false">
+									<button type="button" class="bellepopups-live-preview__device" data-bellepopups-preview-device="mobile" aria-label="<?php echo esc_attr__( 'Mobile preview', 'bellepopups' ); ?>" aria-pressed="false">
 										<svg class="bellepopups-live-preview__device-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
 											<rect x="7" y="3" width="10" height="18" rx="2.5"></rect>
 											<path d="M10 6h4"></path>
 											<path d="M11 18h2"></path>
 										</svg>
 									</button>
-								</div>
-								<div class="bellepopups-live-preview__viewport-width" data-bellepopups-preview-width-control hidden>
-									<label for="bellepopups-preview-width"><?php echo esc_html__( 'Mobile width', 'bellepopups' ); ?></label>
-									<select id="bellepopups-preview-width" data-bellepopups-preview-width aria-label="<?php echo esc_attr__( 'Mobile preview width', 'bellepopups' ); ?>">
-										<?php foreach ( array( 320, 360, 375, 390, 430 ) as $preview_width ) : ?>
-											<option value="<?php echo esc_attr( (string) $preview_width ); ?>"><?php echo esc_html( sprintf( '%d px', $preview_width ) ); ?></option>
-										<?php endforeach; ?>
-									</select>
 								</div>
 							</div>
 							<p><?php echo esc_html__( 'Check how your campaign will look while you prepare it.', 'bellepopups' ); ?></p>
@@ -1085,7 +1215,7 @@ final class CampaignFormPage {
 										<iframe
 											class="bellepopups-canonical-preview-frame"
 											data-bellepopups-preview-frame
-											data-bellepopups-frontend-css="<?php echo esc_url( BELLEPOPUPS_URL . 'assets/css/frontend.css' ); ?>"
+											data-bellepopups-frontend-css="<?php echo esc_url( AssetVersion::url( 'assets/css/frontend.css' ) ); ?>"
 											data-bellepopups-canonical-markup="<?php echo esc_attr( $preview_markup_encoded ); ?>"
 											data-bellepopups-close-label="<?php echo esc_attr__( 'Close campaign', 'bellepopups' ); ?>"
 											title="<?php echo esc_attr__( 'Live campaign preview', 'bellepopups' ); ?>"
@@ -1097,11 +1227,19 @@ final class CampaignFormPage {
 							<p class="bellepopups-live-preview__button-note" data-bellepopups-live-button-note hidden>
 								<?php echo esc_html__( 'The button is shown as a reference and does not navigate in this view.', 'bellepopups' ); ?>
 							</p>
-							<div class="bellepopups-live-preview__test">
-								<button type="button" class="button button-primary bellepopups-button-primary" data-bellepopups-test-trigger aria-controls="bellepopups-test-preview" aria-expanded="false" aria-haspopup="dialog">
-									<?php echo esc_html__( 'Test campaign', 'bellepopups' ); ?>
-								</button>
-								<p><?php echo esc_html__( 'Check how the campaign will appear without leaving the panel.', 'bellepopups' ); ?></p>
+							<div class="bellepopups-live-preview__test bellepopups-live-preview__actions" data-bellepopups-editor-actions aria-busy="false">
+								<div class="bellepopups-live-preview__action-buttons">
+									<button type="button" class="button bellepopups-button-secondary" data-bellepopups-test-trigger aria-controls="bellepopups-test-preview" aria-expanded="false" aria-haspopup="dialog">
+										<?php echo esc_html__( 'Test campaign', 'bellepopups' ); ?>
+									</button>
+									<button type="button" class="button button-primary bellepopups-button-primary bellepopups-editor-actions__save" data-bellepopups-global-save disabled aria-disabled="true"<?php echo $is_edit ? '' : ' aria-describedby="bellepopups-save-draft-help"'; ?>>
+										<span data-bellepopups-global-save-label><?php echo esc_html( $is_edit ? __( 'Save changes', 'bellepopups' ) : __( 'Save draft', 'bellepopups' ) ); ?></span>
+									</button>
+								</div>
+								<span class="bellepopups-editor-actions__status" data-bellepopups-save-status role="status" aria-live="polite"></span>
+								<?php if ( ! $is_edit ) : ?>
+									<p id="bellepopups-save-draft-help" class="bellepopups-editor-actions__draft-help"><?php echo esc_html__( 'Saves progress without activating the campaign.', 'bellepopups' ); ?></p>
+								<?php endif; ?>
 							</div>
 						</section>
 
@@ -1480,6 +1618,10 @@ final class CampaignFormPage {
 				'status'                  => $campaign->get_status(),
 				'message'                 => $campaign->get_message(),
 				'top_label'               => $campaign->get_top_label(),
+				'highlight_text'          => $campaign->get_highlight_text(),
+				'highlight_size'          => $campaign->get_highlight_size(),
+				'highlight_color'         => $campaign->get_highlight_color(),
+				'highlight_weight'        => $campaign->get_highlight_weight(),
 				'button_text'             => $campaign->get_button_text(),
 				'button_url'              => $campaign->get_button_url(),
 				'button_target'           => $campaign->get_button_target(),
@@ -1501,6 +1643,11 @@ final class CampaignFormPage {
 				'corner_style'            => $campaign->get_corner_style(),
 				'campaign_format'         => $campaign->get_campaign_format(),
 				'button_radius'           => $campaign->get_button_radius(),
+				'style_preset'            => $campaign->get_style_preset(),
+				'spacing_preset'          => $campaign->get_spacing_preset(),
+				'typography_preset'       => $campaign->get_typography_preset(),
+				'animation'               => $campaign->get_animation(),
+				'text_alignment'          => $campaign->get_text_alignment(),
 				'start_date'              => $campaign->get_start_date(),
 				'end_date'                => $campaign->get_end_date(),
 				'image_id'                => $campaign->get_image_id(),
@@ -1517,12 +1664,18 @@ final class CampaignFormPage {
 				'trust_text'              => $campaign->get_trust_text(),
 			);
 		}
-		$defaults = array(
+		$style_presets      = $this->visual_style_service->get_style_presets();
+		$new_campaign_style = $style_presets[ VisualStyleService::DEFAULT_STYLE_PRESET ]['values'];
+		$defaults           = array(
 			'title'                   => '',
 			'type'                    => CampaignTypeService::DEFAULT_TYPE,
 			'status'                  => CampaignStatusService::DEFAULT_STATUS,
 			'message'                 => '',
 			'top_label'               => '',
+			'highlight_text'          => '',
+			'highlight_size'          => VisualStyleService::DEFAULT_HIGHLIGHT_SIZE,
+			'highlight_color'         => $new_campaign_style['accent_color'],
+			'highlight_weight'        => VisualStyleService::DEFAULT_HIGHLIGHT_WEIGHT,
 			'button_text'             => '',
 			'button_url'              => '',
 			'button_target'           => 'same',
@@ -1535,15 +1688,20 @@ final class CampaignFormPage {
 			'scroll_percent'          => DisplayTimingService::DEFAULT_SCROLL,
 			'frequency_type'          => FrequencyService::DEFAULT_TYPE,
 			'frequency_days'          => FrequencyService::DEFAULT_DAYS,
-			'bg_color'                => VisualStyleService::DEFAULT_BG_COLOR,
-			'title_color'             => VisualStyleService::DEFAULT_TITLE_COLOR,
-			'text_color'              => VisualStyleService::DEFAULT_TEXT_COLOR,
-			'accent_color'            => VisualStyleService::DEFAULT_ACCENT_COLOR,
-			'button_text_color'       => VisualStyleService::DEFAULT_BUTTON_TEXT_COLOR,
-			'close_color'             => VisualStyleService::DEFAULT_CLOSE_COLOR,
-			'corner_style'            => VisualStyleService::DEFAULT_CORNER_STYLE,
+			'bg_color'                => $new_campaign_style['bg_color'],
+			'title_color'             => $new_campaign_style['title_color'],
+			'text_color'              => $new_campaign_style['text_color'],
+			'accent_color'            => $new_campaign_style['accent_color'],
+			'button_text_color'       => $new_campaign_style['button_text_color'],
+			'close_color'             => $new_campaign_style['close_color'],
+			'corner_style'            => $new_campaign_style['corner_style'],
 			'campaign_format'         => VisualStyleService::DEFAULT_CAMPAIGN_FORMAT,
-			'button_radius'           => VisualStyleService::DEFAULT_BUTTON_RADIUS,
+			'button_radius'           => $new_campaign_style['button_radius'],
+			'style_preset'            => VisualStyleService::DEFAULT_STYLE_PRESET,
+			'spacing_preset'          => VisualStyleService::DEFAULT_SPACING_PRESET,
+			'typography_preset'       => VisualStyleService::DEFAULT_TYPOGRAPHY_PRESET,
+			'animation'               => VisualStyleService::DEFAULT_ANIMATION,
+			'text_alignment'          => VisualStyleService::DEFAULT_TEXT_ALIGNMENT,
 			'start_date'              => ScheduleService::DEFAULT_START_DATE,
 			'end_date'                => ScheduleService::DEFAULT_END_DATE,
 			'image_id'                => CampaignImageService::DEFAULT_IMAGE_ID,
@@ -1555,7 +1713,7 @@ final class CampaignFormPage {
 			'mobile_image_height'     => null,
 			'mobile_image_position_x' => null,
 			'mobile_image_position_y' => null,
-			'image_overlay'           => CampaignImageService::DEFAULT_OVERLAY,
+			'image_overlay'           => $new_campaign_style['image_overlay'],
 			'image_overlay_color'     => CampaignImageService::DEFAULT_OVERLAY_COLOR,
 			'trust_text'              => '',
 		);
@@ -1611,7 +1769,16 @@ final class CampaignFormPage {
 			$this->image_framing_service->normalize_desktop_frame_size( $data['image_frame_size'] ?? ImageFramingService::DEFAULT_DESKTOP_FRAME_SIZE ),
 			$this->image_framing_service->normalize_optional_mobile_height( $data['mobile_image_height'] ?? null ),
 			$this->image_framing_service->normalize_optional_position( $data['mobile_image_position_x'] ?? null ),
-			$this->image_framing_service->normalize_optional_position( $data['mobile_image_position_y'] ?? null )
+			$this->image_framing_service->normalize_optional_position( $data['mobile_image_position_y'] ?? null ),
+			$this->visual_style_service->normalize_style_preset( $data['style_preset'] ?? VisualStyleService::DEFAULT_STYLE_PRESET ),
+			$this->visual_style_service->normalize_spacing_preset( $data['spacing_preset'] ?? VisualStyleService::DEFAULT_SPACING_PRESET ),
+			$this->visual_style_service->normalize_typography_preset( $data['typography_preset'] ?? VisualStyleService::DEFAULT_TYPOGRAPHY_PRESET ),
+			$this->visual_style_service->normalize_animation( $data['animation'] ?? VisualStyleService::DEFAULT_ANIMATION ),
+			$this->get_string_form_value( $data, 'highlight_text' ),
+			$this->visual_style_service->normalize_highlight_size( $data['highlight_size'] ?? VisualStyleService::DEFAULT_HIGHLIGHT_SIZE ),
+			$this->visual_style_service->normalize_highlight_color( $data['highlight_color'] ?? ( $data['accent_color'] ?? VisualStyleService::DEFAULT_HIGHLIGHT_COLOR ) ),
+			$this->visual_style_service->normalize_highlight_weight( $data['highlight_weight'] ?? VisualStyleService::DEFAULT_HIGHLIGHT_WEIGHT ),
+			$this->visual_style_service->normalize_text_alignment( $data['text_alignment'] ?? VisualStyleService::DEFAULT_TEXT_ALIGNMENT )
 		);
 	}
 

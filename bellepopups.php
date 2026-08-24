@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: BellePopups
- * Description: Popups, banners, and notices for beauty, aesthetics, and wellness businesses.
- * Version: 0.1.6
+ * Description: Guided, responsive, and accessible popups, banners, and notices without a complex builder.
+ * Version: 0.2.0
  * Author: BelleWeb
  * Text Domain: bellepopups
  * Domain Path: /languages
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'BELLEPOPUPS_VERSION', '0.1.6' );
+define( 'BELLEPOPUPS_VERSION', '0.2.0' );
 define( 'BELLEPOPUPS_BRAND_NAME', 'BellePopups' );
 define( 'BELLEPOPUPS_FILE', __FILE__ );
 define( 'BELLEPOPUPS_PATH', plugin_dir_path( __FILE__ ) );

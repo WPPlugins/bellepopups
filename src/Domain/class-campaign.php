@@ -19,6 +19,10 @@ final class Campaign {
 	public const META_STATUS                  = '_bellepopups_campaign_status';
 	public const META_MESSAGE                 = '_bellepopups_campaign_message';
 	public const META_TOP_LABEL               = '_bellepopups_campaign_top_label';
+	public const META_HIGHLIGHT_TEXT          = '_bellepopups_highlight_text';
+	public const META_HIGHLIGHT_SIZE          = '_bellepopups_highlight_size';
+	public const META_HIGHLIGHT_COLOR         = '_bellepopups_highlight_color';
+	public const META_HIGHLIGHT_WEIGHT        = '_bellepopups_highlight_weight';
 	public const META_BUTTON_TEXT             = '_bellepopups_campaign_button_text';
 	public const META_BUTTON_URL              = '_bellepopups_campaign_button_url';
 	public const META_BUTTON_TARGET           = '_bellepopups_campaign_button_target';
@@ -39,6 +43,11 @@ final class Campaign {
 	public const META_CORNER_STYLE            = '_bellepopups_corner_style';
 	public const META_CAMPAIGN_FORMAT         = '_bellepopups_campaign_format';
 	public const META_BUTTON_RADIUS           = '_bellepopups_button_radius';
+	public const META_STYLE_PRESET            = '_bellepopups_style_preset';
+	public const META_SPACING_PRESET          = '_bellepopups_spacing_preset';
+	public const META_TYPOGRAPHY_PRESET       = '_bellepopups_typography_preset';
+	public const META_ANIMATION               = '_bellepopups_animation';
+	public const META_TEXT_ALIGNMENT          = '_bellepopups_text_alignment';
 	public const META_START_DATE              = '_bellepopups_start_date';
 	public const META_END_DATE                = '_bellepopups_end_date';
 	public const META_DEVICE_SCOPE            = '_bellepopups_device_scope';
@@ -96,6 +105,34 @@ final class Campaign {
 	 * @var string
 	 */
 	private string $top_label;
+
+	/**
+	 * Optional short promotional highlight shown above the message.
+	 *
+	 * @var string
+	 */
+	private string $highlight_text;
+
+	/**
+	 * Promotional highlight size in pixels.
+	 *
+	 * @var int
+	 */
+	private int $highlight_size;
+
+	/**
+	 * Promotional highlight color.
+	 *
+	 * @var string
+	 */
+	private string $highlight_color;
+
+	/**
+	 * Promotional highlight weight preset.
+	 *
+	 * @var string
+	 */
+	private string $highlight_weight;
 
 	/**
 	 * Optional button text.
@@ -243,6 +280,41 @@ final class Campaign {
 	 * @var string
 	 */
 	private string $button_radius;
+
+	/**
+	 * Selected visual preset or compatibility value.
+	 *
+	 * @var string
+	 */
+	private string $style_preset;
+
+	/**
+	 * Controlled spacing preset.
+	 *
+	 * @var string
+	 */
+	private string $spacing_preset;
+
+	/**
+	 * Controlled typography preset.
+	 *
+	 * @var string
+	 */
+	private string $typography_preset;
+
+	/**
+	 * Controlled entrance animation.
+	 *
+	 * @var string
+	 */
+	private string $animation;
+
+	/**
+	 * Controlled alignment for the campaign content.
+	 *
+	 * @var string
+	 */
+	private string $text_alignment;
 
 	/**
 	 * Optional start date.
@@ -394,14 +466,27 @@ final class Campaign {
 	 * @param int|null $mobile_image_height Optional mobile height ratio.
 	 * @param int|null $mobile_image_position_x Optional mobile horizontal position.
 	 * @param int|null $mobile_image_position_y Optional mobile vertical position.
+	 * @param string   $style_preset Visual preset or compatibility value.
+	 * @param string   $spacing_preset Spacing preset.
+	 * @param string   $typography_preset Typography preset.
+	 * @param string   $animation Entrance animation.
+	 * @param string   $highlight_text Short promotional highlight.
+	 * @param int      $highlight_size Promotional highlight size in pixels.
+	 * @param string   $highlight_color Promotional highlight color.
+	 * @param string   $highlight_weight Promotional highlight weight preset.
+	 * @param string   $text_alignment Content alignment.
 	 */
-	public function __construct( int $id, string $title, string $type, string $status, string $message = '', string $top_label = '', string $button_text = '', string $button_url = '', string $button_target = 'same', bool $button_enabled = false, string $modified_date = '', string $display_scope = 'sitewide', array $page_ids = array(), string $trigger_type = 'on_load', int $delay_seconds = 3, int $scroll_percent = 40, string $frequency_type = 'always', int $frequency_days = 7, string $bg_color = '#ffffff', string $text_color = '#101010', string $accent_color = '#d0963f', string $button_text_color = '#101010', string $close_color = '#101010', string $corner_style = 'soft', string $campaign_format = 'auto', string $button_radius = 'soft', string $start_date = '', string $end_date = '', string $device_scope = 'all', int $image_id = 0, string $image_layout = 'none', string $image_position = 'center', int $image_position_x = 50, int $image_position_y = 50, int $image_overlay = 25, string $image_overlay_color = '#101010', string $trust_text = '', string $title_color = '', int $image_frame_size = 44, ?int $mobile_image_height = null, ?int $mobile_image_position_x = null, ?int $mobile_image_position_y = null ) {
+	public function __construct( int $id, string $title, string $type, string $status, string $message = '', string $top_label = '', string $button_text = '', string $button_url = '', string $button_target = 'same', bool $button_enabled = false, string $modified_date = '', string $display_scope = 'sitewide', array $page_ids = array(), string $trigger_type = 'on_load', int $delay_seconds = 3, int $scroll_percent = 40, string $frequency_type = 'always', int $frequency_days = 7, string $bg_color = '#ffffff', string $text_color = '#101010', string $accent_color = '#d0963f', string $button_text_color = '#101010', string $close_color = '#101010', string $corner_style = 'soft', string $campaign_format = 'auto', string $button_radius = 'soft', string $start_date = '', string $end_date = '', string $device_scope = 'all', int $image_id = 0, string $image_layout = 'none', string $image_position = 'center', int $image_position_x = 50, int $image_position_y = 50, int $image_overlay = 25, string $image_overlay_color = '#101010', string $trust_text = '', string $title_color = '', int $image_frame_size = 44, ?int $mobile_image_height = null, ?int $mobile_image_position_x = null, ?int $mobile_image_position_y = null, string $style_preset = 'legacy', string $spacing_preset = 'legacy', string $typography_preset = 'legacy', string $animation = 'legacy', string $highlight_text = '', int $highlight_size = 64, string $highlight_color = '#d0963f', string $highlight_weight = 'bold', string $text_alignment = 'left' ) {
 		$this->id                      = $id;
 		$this->title                   = $title;
 		$this->type                    = $type;
 		$this->status                  = $status;
 		$this->message                 = $message;
 		$this->top_label               = $top_label;
+		$this->highlight_text          = $highlight_text;
+		$this->highlight_size          = $highlight_size;
+		$this->highlight_color         = $highlight_color;
+		$this->highlight_weight        = $highlight_weight;
 		$this->button_text             = $button_text;
 		$this->button_url              = $button_url;
 		$this->button_target           = in_array( $button_target, array( 'same', 'new' ), true ) ? $button_target : 'same';
@@ -423,6 +508,11 @@ final class Campaign {
 		$this->corner_style            = $corner_style;
 		$this->campaign_format         = $campaign_format;
 		$this->button_radius           = $button_radius;
+		$this->style_preset            = $style_preset;
+		$this->spacing_preset          = $spacing_preset;
+		$this->typography_preset       = $typography_preset;
+		$this->animation               = $animation;
+		$this->text_alignment          = in_array( $text_alignment, array( 'left', 'center', 'right' ), true ) ? $text_alignment : 'left';
 		$this->start_date              = $start_date;
 		$this->end_date                = $end_date;
 		$this->device_scope            = $device_scope;
@@ -480,6 +570,34 @@ final class Campaign {
 	 */
 	public function get_top_label(): string {
 		return $this->top_label;
+	}
+
+	/**
+	 * Get the optional short promotional highlight.
+	 */
+	public function get_highlight_text(): string {
+		return $this->highlight_text;
+	}
+
+	/**
+	 * Get the promotional highlight size in pixels.
+	 */
+	public function get_highlight_size(): int {
+		return $this->highlight_size;
+	}
+
+	/**
+	 * Get the promotional highlight color.
+	 */
+	public function get_highlight_color(): string {
+		return $this->highlight_color;
+	}
+
+	/**
+	 * Get the promotional highlight weight preset.
+	 */
+	public function get_highlight_weight(): string {
+		return $this->highlight_weight;
 	}
 
 	/**
@@ -629,6 +747,31 @@ final class Campaign {
 	 */
 	public function get_button_radius(): string {
 		return $this->button_radius;
+	}
+
+	/** Get the selected visual preset or compatibility value. */
+	public function get_style_preset(): string {
+		return $this->style_preset;
+	}
+
+	/** Get the controlled spacing preset. */
+	public function get_spacing_preset(): string {
+		return $this->spacing_preset;
+	}
+
+	/** Get the controlled typography preset. */
+	public function get_typography_preset(): string {
+		return $this->typography_preset;
+	}
+
+	/** Get the controlled entrance animation. */
+	public function get_animation(): string {
+		return $this->animation;
+	}
+
+	/** Get the controlled content alignment. */
+	public function get_text_alignment(): string {
+		return $this->text_alignment;
 	}
 
 	/**

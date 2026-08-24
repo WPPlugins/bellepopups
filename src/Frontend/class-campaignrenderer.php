@@ -142,6 +142,11 @@ final class CampaignRenderer {
 		$button_label        = '' !== $button_text ? $button_text : __( 'Learn more', 'bellepopups' );
 		$top_label           = trim( $campaign->get_top_label() );
 		$show_top_label      = '' !== $top_label && ! in_array( $type, array( 'top_bar', 'bottom_bar', 'compact_notice' ), true );
+		$highlight_text      = trim( $campaign->get_highlight_text() );
+		$show_highlight      = '' !== $highlight_text && ! in_array( $type, array( 'top_bar', 'bottom_bar', 'compact_notice' ), true );
+		$highlight_sizes     = $this->visual_style_service->get_highlight_size_values( $campaign->get_highlight_size() );
+		$highlight_color     = $this->visual_style_service->normalize_highlight_color( $campaign->get_highlight_color() );
+		$highlight_weight    = $this->visual_style_service->get_highlight_weight_value( $campaign->get_highlight_weight() );
 		$image_data          = $this->campaign_image_service->get_image_data( $campaign->get_image_id() );
 		$has_image           = '' !== $image_data['url'];
 		$image_layout        = $has_image ? $this->campaign_image_service->normalize_layout_for_type( $campaign->get_image_layout(), $type ) : 'none';
@@ -151,10 +156,14 @@ final class CampaignRenderer {
 		$image_overlay_color = $has_background ? $this->campaign_image_service->normalize_overlay_color( $campaign->get_image_overlay_color() ) : '';
 		$campaign_format     = $this->get_effective_format( $type, $campaign->get_campaign_format(), $image_layout );
 		$button_radius       = $this->normalize_button_radius( $campaign->get_button_radius() );
+		$style_preset        = $this->visual_style_service->normalize_style_preset( $campaign->get_style_preset() );
+		$typography_preset   = $this->visual_style_service->normalize_typography_preset( $campaign->get_typography_preset() );
+		$animation           = $this->visual_style_service->normalize_animation( $campaign->get_animation() );
+		$text_alignment      = $this->visual_style_service->normalize_text_alignment( $campaign->get_text_alignment() );
 
 		$message  = '' !== trim( $campaign->get_message() ) ? $campaign->get_message() : __( 'Message for your clients', 'bellepopups' );
 		$label_id = 'bellepopups-campaign-message-' . $campaign->get_id() . '-' . $context->get_mode();
-		$class    = 'bellepopups-campaign bellepopups-campaign--' . ( $context->is_initially_hidden() ? 'pending' : 'visible' ) . ' bellepopups-campaign--' . str_replace( '_', '-', $type ) . ' bellepopups-campaign--corners-' . $campaign->get_corner_style() . ' bellepopups-campaign--format-' . $campaign_format . ' bellepopups-campaign--button-' . $button_radius . ' bellepopups-campaign--device-' . $device_scope . ' bellepopups-campaign--mode-' . $context->get_mode();
+		$class    = 'bellepopups-campaign bellepopups-campaign--' . ( $context->is_initially_hidden() ? 'pending' : 'visible' ) . ' bellepopups-campaign--' . str_replace( '_', '-', $type ) . ' bellepopups-campaign--corners-' . $campaign->get_corner_style() . ' bellepopups-campaign--format-' . $campaign_format . ' bellepopups-campaign--button-' . $button_radius . ' bellepopups-campaign--device-' . $device_scope . ' bellepopups-campaign--mode-' . $context->get_mode() . ' bellepopups-campaign--style-' . $style_preset . ' bellepopups-campaign--typography-' . $typography_preset . ' bellepopups-campaign--animation-' . $animation . ' bellepopups-campaign--align-' . $text_alignment;
 
 		if ( $has_image && 'none' !== $image_layout ) {
 			$class .= ' bellepopups-campaign--has-image bellepopups-campaign--image-' . $image_layout;
@@ -173,6 +182,11 @@ final class CampaignRenderer {
 		$style_parts  = array(
 			sprintf( '--bellepopups-index: %d', $context->get_index() ),
 			sprintf( '--bellepopups-campaign-border-radius: %s', $this->visual_style_service->get_corner_radius( $campaign->get_corner_style() ) ),
+			sprintf( '--bellepopups-campaign-highlight-size: %dpx', $highlight_sizes['desktop'] ),
+			sprintf( '--bellepopups-campaign-highlight-size-tablet: %dpx', $highlight_sizes['tablet'] ),
+			sprintf( '--bellepopups-campaign-highlight-size-mobile: %dpx', $highlight_sizes['mobile'] ),
+			sprintf( '--bellepopups-campaign-highlight-weight: %d', $highlight_weight ),
+			sprintf( '--bellepopups-campaign-highlight-color: %s', $highlight_color ),
 		);
 
 		foreach ( $color_tokens as $token => $value ) {
@@ -198,7 +212,7 @@ final class CampaignRenderer {
 		ob_start();
 
 		printf(
-			'<section class="%1$s" data-bellepopups-campaign="%2$s" data-bellepopups-id="%2$s" data-bellepopups-device="%11$s" data-bellepopups-trigger="%6$s" data-bellepopups-delay="%7$s" data-bellepopups-scroll="%8$s" data-bellepopups-frequency="%9$s" data-bellepopups-frequency-days="%10$s" data-bellepopups-role="%3$s" data-bellepopups-label-id="%4$s" data-bellepopups-render-mode="%12$s" data-bellepopups-render-viewport="%13$s" data-bellepopups-render-locale="%14$s" data-bellepopups-accessibility-mode="%15$s" data-bellepopups-canonical-campaign style="%5$s"%16$s>',
+			'<section class="%1$s" data-bellepopups-campaign="%2$s" data-bellepopups-id="%2$s" data-bellepopups-device="%11$s" data-bellepopups-trigger="%6$s" data-bellepopups-delay="%7$s" data-bellepopups-scroll="%8$s" data-bellepopups-frequency="%9$s" data-bellepopups-frequency-days="%10$s" data-bellepopups-role="%3$s" data-bellepopups-label-id="%4$s" data-bellepopups-render-mode="%12$s" data-bellepopups-render-viewport="%13$s" data-bellepopups-render-locale="%14$s" data-bellepopups-accessibility-mode="%15$s" data-bellepopups-animation="%17$s" data-bellepopups-canonical-campaign style="%5$s"%16$s>',
 			esc_attr( $class ),
 			esc_attr( (string) $campaign->get_id() ),
 			esc_attr( $is_modal ? 'dialog' : 'status' ),
@@ -214,7 +228,8 @@ final class CampaignRenderer {
 			esc_attr( (string) $context->get_viewport_width() ),
 			esc_attr( $context->get_locale() ),
 			esc_attr( $context->get_accessibility_mode() ),
-			$hidden_attributes // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Fixed renderer-owned attributes.
+			$hidden_attributes, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Fixed renderer-owned attributes.
+			esc_attr( $animation )
 		);
 
 		echo '<span class="bellepopups-campaign__image-overlay" data-bellepopups-canonical-image-overlay aria-hidden="true"' . ( $has_background ? '' : ' hidden' ) . '></span>';
@@ -225,6 +240,7 @@ final class CampaignRenderer {
 
 		echo '<div class="bellepopups-campaign__content">';
 		echo '<p class="bellepopups-campaign__top-label" data-bellepopups-canonical-top-label' . ( $show_top_label ? '' : ' hidden' ) . '>' . esc_html( $top_label ) . '</p>';
+		echo '<p class="bellepopups-campaign__highlight" data-bellepopups-canonical-highlight' . ( $show_highlight ? '' : ' hidden' ) . '>' . esc_html( $highlight_text ) . '</p>';
 		echo '<p id="' . esc_attr( $label_id ) . '" class="bellepopups-campaign__message" data-bellepopups-canonical-message>' . esc_html( $message ) . '</p>';
 		echo '<p class="bellepopups-campaign__trust" data-bellepopups-canonical-trust' . ( '' !== trim( $campaign->get_trust_text() ) ? '' : ' hidden' ) . '>' . esc_html( $campaign->get_trust_text() ) . '</p>';
 

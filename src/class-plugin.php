@@ -105,7 +105,7 @@ final class Plugin {
 			$welcome_page          = new Admin\WelcomePage();
 			$campaign_actions      = new CampaignActionService( $campaign_repository, $campaign_status_service, $campaign_conflicts );
 			$campaign_form_page    = new CampaignFormPage( $campaign_repository, $campaign_save_service, $campaign_preset_service, $campaign_type_service, $campaign_status_service, $display_rules_service, $display_timing_service, $device_rules_service, $frequency_service, $visual_style_service, $campaign_image_service, $campaign_renderer, $image_framing_service );
-			$campaign_presets_page = new CampaignPresetsPage( $campaign_preset_service );
+			$campaign_presets_page = new CampaignPresetsPage( $campaign_preset_service, $campaign_renderer );
 			$campaigns_page        = new CampaignsPage( $campaign_repository, $campaign_type_service, $campaign_status_service, $device_rules_service, $schedule_service, $campaign_form_page, $campaign_presets_page, $campaign_renderer );
 			$admin_menu            = new AdminMenu( $welcome_page, $campaigns_page );
 
@@ -125,7 +125,7 @@ final class Plugin {
 	}
 
 	/**
-	 * Load the bundled translation only when no official language pack exists.
+	 * Load official translations first and use the bundled catalog as fallback.
 	 */
 	public function load_textdomain(): void {
 		if ( is_textdomain_loaded( 'bellepopups' ) ) {
@@ -137,7 +137,7 @@ final class Plugin {
 		$external_basepath = WP_LANG_DIR . '/plugins/' . $catalog_basename;
 
 		if ( is_readable( $external_basepath . '.l10n.php' ) || is_readable( $external_basepath . '.mo' ) ) {
-			return;
+			load_textdomain( 'bellepopups', $external_basepath . '.mo', $locale );
 		}
 
 		$bundled_mo = BELLEPOPUPS_PATH . 'languages/' . $catalog_basename . '.mo';
