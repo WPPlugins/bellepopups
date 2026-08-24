@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: BellePopups 0.2.0\n"
+"Project-Id-Version: BellePopups 0.2.1\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/bellepopups/\n"
 "Last-Translator: BelleWeb <info@example.com>\n"
 "Language-Team: Spanish (Spain) <es_ES@li.org>\n"
