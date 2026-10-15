@@ -301,9 +301,18 @@ final class CampaignFormPage {
 			wp_die( esc_html__( 'The session has expired. Please try again.', 'bellepopups' ) );
 		}
 
-		$campaign_id = absint( filter_input( INPUT_POST, 'campaign_id', FILTER_VALIDATE_INT ) );
+		$intent_raw      = filter_input( INPUT_POST, 'save_intent', FILTER_SANITIZE_FULL_SPECIAL_CHARS );
+		$intent          = is_string( $intent_raw ) ? sanitize_key( $intent_raw ) : '';
+		$campaign_id_raw = filter_input( INPUT_POST, 'campaign_id', FILTER_UNSAFE_RAW );
+		$save_request    = CampaignSaveRequest::resolve( $intent, $campaign_id_raw );
 
-		if ( $campaign_id > 0 && ! $this->repository->find( $campaign_id ) ) {
+		if ( null === $save_request ) {
+			wp_die( esc_html__( 'The campaign identifier is not valid.', 'bellepopups' ) );
+		}
+
+		$campaign_id = $save_request['campaign_id'];
+
+		if ( CampaignSaveRequest::INTENT_UPDATE === $save_request['intent'] && ! $this->repository->find( $campaign_id ) ) {
 			wp_die(
 				esc_html(
 					sprintf(
@@ -454,6 +463,7 @@ final class CampaignFormPage {
 			<form class="bellepopups-form bellepopups-form--guided" method="post" action="<?php echo esc_url( admin_url( 'admin.php?page=bellepopups-campaigns' ) ); ?>">
 				<?php Nonce::render( Nonce::ACTION_SAVE_CAMPAIGN, Nonce::FIELD_SAVE_CAMPAIGN ); ?>
 				<input type="hidden" name="bellepopups_action" value="save_campaign" />
+				<input type="hidden" name="save_intent" value="<?php echo esc_attr( $is_edit ? CampaignSaveRequest::INTENT_UPDATE : CampaignSaveRequest::INTENT_CREATE ); ?>" />
 				<input type="hidden" name="campaign_id" value="<?php echo esc_attr( (string) $campaign_id ); ?>" />
 				<input type="hidden" name="global_save_token" value="<?php echo esc_attr( wp_generate_uuid4() ); ?>" />
 

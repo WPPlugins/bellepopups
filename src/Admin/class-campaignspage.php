@@ -433,7 +433,7 @@ final class CampaignsPage {
 			'highlightColor'   => $campaign->get_highlight_color(),
 			'highlightWeight'  => $campaign->get_highlight_weight(),
 			'buttonText'       => $campaign->get_button_text(),
-			'hasButton'        => $campaign->is_button_enabled() && ( '' !== trim( $campaign->get_button_text() ) || '' !== trim( $campaign->get_button_url() ) ),
+			'hasButton'        => $this->campaign_renderer->has_renderable_button( $campaign ),
 			'trustText'        => $campaign->get_trust_text(),
 			'bgColor'          => $campaign->get_bg_color(),
 			'titleColor'       => $campaign->get_title_color(),

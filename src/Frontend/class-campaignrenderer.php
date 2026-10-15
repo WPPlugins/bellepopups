@@ -103,6 +103,20 @@ final class CampaignRenderer {
 	}
 
 	/**
+	 * Determine whether a campaign has a complete, safe CTA.
+	 *
+	 * @param Campaign $campaign Campaign.
+	 */
+	public function has_renderable_button( Campaign $campaign ): bool {
+		$button_url = esc_url( trim( $campaign->get_button_url() ), array( 'http', 'https' ) );
+
+		return $campaign->is_button_enabled()
+			&& '' !== trim( $campaign->get_button_text() )
+			&& '' !== $button_url
+			&& false !== wp_http_validate_url( $button_url );
+	}
+
+	/**
 	 * Render selected campaigns.
 	 */
 	public function render(): void {
@@ -136,10 +150,10 @@ final class CampaignRenderer {
 		}
 
 		$button_text         = trim( $campaign->get_button_text() );
-		$button_url          = esc_url( trim( $campaign->get_button_url() ) );
+		$button_url          = esc_url( trim( $campaign->get_button_url() ), array( 'http', 'https' ) );
 		$button_target       = $campaign->get_button_target();
-		$has_button          = $campaign->is_button_enabled() && '' !== $button_url;
-		$button_label        = '' !== $button_text ? $button_text : __( 'Learn more', 'bellepopups' );
+		$has_button          = $this->has_renderable_button( $campaign );
+		$button_label        = $button_text;
 		$top_label           = trim( $campaign->get_top_label() );
 		$show_top_label      = '' !== $top_label && ! in_array( $type, array( 'top_bar', 'bottom_bar', 'compact_notice' ), true );
 		$highlight_text      = trim( $campaign->get_highlight_text() );

@@ -4,7 +4,7 @@ Tags: popup, announcement bar, modal, banner, accessibility
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.2.1
+Stable tag: 0.2.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -108,6 +108,12 @@ In this version, BellePopups does not automatically delete notices created by th
 6. Campaign overview for reviewing, activating, pausing, and managing notices.
 
 == Changelog ==
+
+= 0.2.2 =
+
+* Added explicit create and update validation so invalid update requests cannot create campaigns.
+* Kept CTA visibility consistent between the editor preview and the published frontend.
+* Preserved conditional CTA settings when saving with the button disabled.
 
 = 0.2.1 =
 

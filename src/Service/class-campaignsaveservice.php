@@ -7,6 +7,7 @@
 
 namespace BellePopups\Service;
 
+use BellePopups\Domain\Campaign;
 use BellePopups\Repository\CampaignRepository;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -97,6 +98,8 @@ final class CampaignSaveService {
 			);
 		}
 
+		$raw_data = $this->normalize_conditional_payload( $raw_data, $existing );
+
 		if ( self::INTENT_FINAL !== $intent && ! $this->has_complete_global_payload( $raw_data ) ) {
 			return array(
 				'success'     => false,
@@ -174,6 +177,45 @@ final class CampaignSaveService {
 			'data'        => $validated['data'],
 			'errors'      => array(),
 		);
+	}
+
+	/**
+	 * Restore fields omitted by disabled conditional controls.
+	 *
+	 * Only an explicitly disabled CTA qualifies. Existing campaigns retain their
+	 * stored presentation, while new drafts receive the validator defaults.
+	 *
+	 * @param array<string, mixed> $raw_data Raw submitted data.
+	 * @param Campaign|null        $existing Existing campaign, when updating.
+	 * @return array<string, mixed>
+	 */
+	private function normalize_conditional_payload( array $raw_data, ?Campaign $existing ): array {
+		if ( ! array_key_exists( 'button_enabled', $raw_data ) || ! is_scalar( $raw_data['button_enabled'] ) ) {
+			return $raw_data;
+		}
+
+		$enabled_values = array( '1', 'true', 'yes', 'on' );
+		$button_enabled = in_array( strtolower( trim( (string) $raw_data['button_enabled'] ) ), $enabled_values, true );
+
+		if ( $button_enabled ) {
+			return $raw_data;
+		}
+
+		$conditional_defaults = array(
+			'button_text'       => $existing ? $existing->get_button_text() : '',
+			'button_url'        => $existing ? $existing->get_button_url() : '',
+			'button_target'     => $existing ? $existing->get_button_target() : 'same',
+			'button_text_color' => $existing ? $existing->get_button_text_color() : VisualStyleService::DEFAULT_BUTTON_TEXT_COLOR,
+			'button_radius'     => $existing ? $existing->get_button_radius() : VisualStyleService::DEFAULT_BUTTON_RADIUS,
+		);
+
+		foreach ( $conditional_defaults as $field => $value ) {
+			if ( ! array_key_exists( $field, $raw_data ) ) {
+				$raw_data[ $field ] = $value;
+			}
+		}
+
+		return $raw_data;
 	}
 
 	/**

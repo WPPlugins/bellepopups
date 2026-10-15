@@ -854,7 +854,7 @@
 		var controls = form.querySelectorAll('[data-bellepopups-button-control]');
 		var fields = form.querySelectorAll('[data-bellepopups-button-field]');
 		var suggestions = form.querySelectorAll('[data-bellepopups-cta-suggestion]');
-		var radios = options ? options.querySelectorAll('[name="button_radius"]') : [];
+		var radios = options ? options.querySelectorAll('input[type="radio"][name="button_radius"]') : [];
 
 		if (options && options.dataset.bellepopupsButtonLockBound !== 'true') {
 			options.addEventListener('click', function (event) {
@@ -1457,6 +1457,30 @@
 		return fallback || strings.learnMore || 'Learn more';
 	}
 
+	function getRenderableButtonUrl(value) {
+		var parsed;
+
+		if (!value) {
+			return '';
+		}
+
+		try {
+			parsed = new URL(value);
+		} catch (error) {
+			return '';
+		}
+
+		if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || !parsed.hostname || parsed.username || parsed.password) {
+			return '';
+		}
+
+		if (parsed.port && ['80', '443', '8080'].indexOf(parsed.port) === -1) {
+			return '';
+		}
+
+		return parsed.href;
+	}
+
 	function getButtonSummary(state) {
 		if (!state.hasButton) {
 			return strings.noButton || 'No button';
@@ -1549,8 +1573,8 @@
 
 	function getFormState(form) {
 		var buttonText = getValue(form, 'button_text', '').trim();
-		var visualButtonText = buttonText.length > 1 ? buttonText : getFallbackButtonText(strings.bookAppointment || 'Book appointment');
-		var buttonUrl = getValue(form, 'button_url', '').trim();
+		var visualButtonText = buttonText || getFallbackButtonText(strings.bookAppointment || 'Book appointment');
+		var buttonUrl = getRenderableButtonUrl(getValue(form, 'button_url', '').trim());
 		var buttonEnabled = getValue(form, 'button_enabled', '0') === '1';
 		var message = getValue(form, 'message', '').trim();
 		var type = getValue(form, 'type', 'modal');
@@ -1601,7 +1625,7 @@
 			showHighlight: !!highlightText && supportsTopLabel(typeClass),
 			buttonText: visualButtonText,
 			buttonUrl: buttonUrl,
-			hasButton: buttonEnabled,
+			hasButton: buttonEnabled && !!buttonText && !!buttonUrl,
 			trustText: getValue(form, 'trust_text', '').trim(),
 			bgColor: normalizeHex(getValue(form, 'bg_color', '#ffffff'), '#ffffff'),
 			titleColor: normalizeHex(getValue(form, 'title_color', getValue(form, 'text_color', '#101010')), '#101010'),
@@ -1852,11 +1876,14 @@
 		}
 
 		if (button) {
-			button.setAttribute('tabindex', isFunctional ? '0' : '-1');
-			button.setAttribute('aria-hidden', isFunctional ? 'false' : 'true');
+			var previewHref = button.getAttribute('data-bellepopups-preview-href') || '';
+			var buttonIsFunctional = isFunctional && !button.hidden && !!previewHref;
 
-			if (isFunctional) {
-				button.setAttribute('href', button.getAttribute('data-bellepopups-preview-href') || '#');
+			button.setAttribute('tabindex', buttonIsFunctional ? '0' : '-1');
+			button.setAttribute('aria-hidden', buttonIsFunctional ? 'false' : 'true');
+
+			if (buttonIsFunctional) {
+				button.setAttribute('href', previewHref);
 			} else {
 				button.removeAttribute('href');
 			}
@@ -2115,7 +2142,11 @@
 		trust.hidden = !state.trustText;
 		button.textContent = state.hasButton ? state.buttonText : '';
 		button.hidden = !state.hasButton;
-		button.setAttribute('data-bellepopups-preview-href', state.buttonUrl || '#');
+		if (state.hasButton) {
+			button.setAttribute('data-bellepopups-preview-href', state.buttonUrl);
+		} else {
+			button.removeAttribute('data-bellepopups-preview-href');
+		}
 		setCanonicalPreviewMode(frame, frame.bellepopupsPreviewMode || 'representational');
 		layoutCanonicalPreviewFrame(frame);
 		replayCanonicalPreviewAnimation(frame, campaign, previousAnimation, state.animation);
