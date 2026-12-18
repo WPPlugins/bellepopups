@@ -155,7 +155,7 @@ final class CampaignValidationService {
 			? $this->image_framing_service->normalize_optional_position( $raw_data['mobile_image_position_y'] ?? null )
 			: null;
 
-		if ( 'specific_pages' !== $display_scope ) {
+		if ( ! in_array( $display_scope, array( 'specific_pages', 'except_pages' ), true ) ) {
 			$page_ids = array();
 		}
 

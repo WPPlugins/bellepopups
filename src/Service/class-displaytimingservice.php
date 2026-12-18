@@ -44,7 +44,7 @@ final class DisplayTimingService {
 	 * @param string $trigger Trigger.
 	 */
 	public function trigger_exists( string $trigger ): bool {
-		return array_key_exists( $trigger, $this->get_triggers() );
+		return 'on_click' === $trigger || array_key_exists( $trigger, $this->get_triggers() );
 	}
 
 	/**

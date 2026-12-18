@@ -2,6 +2,7 @@
 	'use strict';
 
 	var campaigns = [];
+	var manual = new Map();
 	var isolatedPreview = false;
 	var arbitration = {
 		winner: null,
@@ -112,11 +113,11 @@
 		var device = campaign.dataset.bellepopupsDevice || 'all';
 
 		if (device === 'desktop') {
-			return window.matchMedia ? window.matchMedia('(min-width: 782px)').matches : true;
+			return window.matchMedia ? window.matchMedia('(min-width: 768px)').matches : true;
 		}
 
 		if (device === 'mobile') {
-			return window.matchMedia ? window.matchMedia('(max-width: 781px)').matches : true;
+			return window.matchMedia ? window.matchMedia('(max-width: 767px)').matches : true;
 		}
 
 		return true;
@@ -213,7 +214,7 @@
 
 	function focusCampaign(campaign) {
 		var autofocus = campaign.querySelector('[autofocus]');
-		var closeButton = campaign.querySelector('[data-bellepopups-close]');
+		var closeButton = campaign.querySelector('.bpc-x[data-bellepopups-close]') || campaign.querySelector('[data-bellepopups-close]');
 		var focusableElements = getFocusableElements(campaign);
 		var target;
 
@@ -313,7 +314,7 @@
 		}
 
 		if (event.key === 'Escape') {
-			closeButton = campaign.querySelector('[data-bellepopups-close]');
+			closeButton = campaign.querySelector('.bpc-x[data-bellepopups-close]') || campaign.querySelector('[data-bellepopups-close]');
 
 			if (isFocusable(closeButton)) {
 				event.preventDefault();
@@ -326,6 +327,8 @@
 		if (event.key !== 'Tab') {
 			return;
 		}
+
+		campaign.dataset.bpcKeyboard = 'true';
 
 		focusableElements = getFocusableElements(campaign);
 
@@ -426,6 +429,106 @@
 		return window.innerHeight || document.documentElement.clientHeight || 0;
 	}
 
+	var waitingForRoom = null;
+
+	function retryLayout() {
+		var campaign = waitingForRoom;
+		if (!campaign || !campaign.isConnected || campaign !== arbitration.winner ||
+			arbitration.resolved || !withinDates(campaign)) {
+			stopWaiting();
+			return;
+		}
+		if (!campaignMatchesDevice(campaign)) return;
+		arbitration.opened = false;
+		showCampaign(campaign);
+	}
+
+	function stopWaiting() {
+		if (!waitingForRoom) return;
+		window.removeEventListener('resize', retryLayout);
+		window.removeEventListener('pageshow', retryLayout);
+		waitingForRoom = null;
+		var message = document.querySelector('.bpc-size-error');
+		if (message) message.remove();
+	}
+
+	function fitCanvas(campaign) {
+		var flow = campaign.querySelector('.bpc-flow');
+		if (!flow) return true;
+		var viewport = Math.min(getViewportHeight(), window.innerHeight);
+		var toolbar = document.getElementById('wpadminbar');
+		var bar = toolbar ? toolbar.getBoundingClientRect() : null;
+		var topEdge = bar && bar.top <= 0 ? Math.max(0, bar.bottom) : 0;
+		var close = campaign.querySelector('.bpc-x');
+		var clearance = topEdge + (close ? close.offsetHeight : 0) + 8;
+		var limit = Math.floor(Math.min(viewport * 0.86, viewport - clearance - 8));
+		campaign.style.removeProperty('--bpc-fit-width');
+		campaign.style.top = '0px';
+		var image = flow.querySelector('img');
+		campaign.classList.remove('bpc-short');
+		campaign.style.removeProperty('--bpc-compact-photo');
+		var side = window.innerWidth > 1024 ? flow.dataset.desktopSide : flow.dataset.tabletSide;
+		var row = !!image && window.innerWidth >= 768 && side !== 'stack';
+		flow.classList.toggle('bpc-photo-row', row);
+		flow.classList.toggle('bpc-has-photo', !!image);
+		if (window.innerWidth > 1024 && window.bellePopupsDesktopWidth) {
+			campaign.style.setProperty('--bpc-auto-width', window.bellePopupsDesktopWidth(flow) + 'px');
+		} else {
+			campaign.style.removeProperty('--bpc-auto-width');
+		}
+		// Keep the crop and gutters intact. Reflow the text after each width change.
+		function fits() {
+			return flow.offsetHeight <= limit && flow.scrollWidth <= flow.clientWidth + 1 &&
+				campaign.scrollHeight <= campaign.clientHeight + 1;
+		}
+		function narrowToFit() {
+			if (!image) return;
+			var minWidth = flow.querySelector('.bpc-copy') ? 200 : 96;
+			for (var pass = 0; pass < 5 && flow.offsetHeight > limit; pass++) {
+				var width = flow.clientWidth;
+				var height = image.offsetHeight;
+				if (width <= minWidth || !height) break;
+				var room = height - (flow.offsetHeight - limit);
+				var fixed = flow.classList.contains('bpc-photo-row') ? 30 : 20;
+				var next = Math.floor(fixed + (width - fixed) * room / height);
+				campaign.style.setProperty('--bpc-fit-width', Math.max(minWidth, next) + 'px');
+			}
+		}
+		narrowToFit();
+		if (!fits() && image && flow.querySelector('.bpc-copy') && window.innerWidth >= 480 &&
+			window.innerWidth < 768 && window.innerWidth > window.innerHeight) {
+			campaign.style.removeProperty('--bpc-fit-width');
+			var aspect = image.offsetWidth / (image.offsetHeight || 1);
+			campaign.classList.add('bpc-short');
+			var slot = Math.min((flow.clientWidth - 30) * 0.45, (limit - 21) * aspect);
+			campaign.style.setProperty('--bpc-compact-photo', Math.max(64, Math.floor(slot)) + 'px');
+			flow.classList.add('bpc-photo-row');
+			narrowToFit();
+		}
+		if (fits()) {
+			// The overlay centres the panel. Move it only if the external close target needs room.
+			var centered = (window.innerHeight - campaign.offsetHeight) / 2;
+			var safe = Math.min(viewport - campaign.offsetHeight - 8, Math.max(centered, clearance));
+			campaign.style.top = Math.round(safe - centered) + 'px';
+			return true;
+		}
+		var overlay = campaign.closest('[data-bellepopups-campaign-overlay]');
+		cleanupTrigger();
+		cleanupCampaignLayout();
+		hideClosedCampaign(campaign, overlay, overlay || campaign);
+		waitingForRoom = campaign;
+		window.addEventListener('resize', retryLayout);
+		window.addEventListener('pageshow', retryLayout);
+		if (isolatedPreview && !document.querySelector('.bpc-size-error')) {
+			var message = document.createElement('p');
+			message.className = 'bpc-size-error';
+			message.setAttribute('role','status');
+			message.textContent = 'El popup no cabe en esta pantalla. Reduce el contenido en el editor.';
+			document.body.appendChild(message);
+		}
+		return false;
+	}
+
 	function measureCampaignLayout() {
 		var campaign = layoutLifecycle.campaign;
 		var width;
@@ -437,6 +540,7 @@
 			return;
 		}
 
+		if (!fitCanvas(campaign)) return;
 		width = Math.round(campaign.getBoundingClientRect().width);
 		availableHeight = Math.max(96, Math.floor(getViewportHeight() - 24));
 
@@ -475,12 +579,14 @@
 
 		cleanupCampaignLayout();
 		layoutLifecycle.campaign = campaign;
-		image = campaign.querySelector('.bellepopups-campaign__image img');
+		image = campaign.querySelector('.bellepopups-campaign__image img, .bpc-flow img');
 		layoutLifecycle.image = image;
 
 		if (typeof window.ResizeObserver === 'function') {
 			layoutLifecycle.observer = new window.ResizeObserver(scheduleCampaignMeasurement);
 			layoutLifecycle.observer.observe(campaign);
+			var flow = campaign.querySelector('.bpc-flow');
+			if (flow) layoutLifecycle.observer.observe(flow);
 		}
 
 		if (image && !image.complete) {
@@ -496,9 +602,35 @@
 		return getCampaignId(first) - getCampaignId(second);
 	}
 
+	function withinDates(campaign) {
+		if (isolatedPreview) return true;
+		var now = Date.now() / 1000;
+		var start = campaign.dataset.bellepopupsStart;
+		var until = campaign.dataset.bellepopupsUntil;
+		return (!start || now >= Number(start)) && (!until || now < Number(until));
+	}
+
+	var expiryTimer;
+	function watchExpiry(campaign) {
+		window.clearTimeout(expiryTimer);
+		if (isolatedPreview || !campaign.dataset.bellepopupsUntil || campaign.hidden || campaign !== arbitration.winner) return;
+		var remaining = Number(campaign.dataset.bellepopupsUntil) * 1000 - Date.now();
+		if (remaining > 0) {
+			expiryTimer = window.setTimeout(function () { watchExpiry(campaign); }, Math.min(remaining, 2147483647));
+			return;
+		}
+		var overlay = campaign.closest('[data-bellepopups-campaign-overlay]');
+		resolveWinner(false);
+		hideClosedCampaign(campaign, overlay, overlay || campaign);
+	}
+
+	window.addEventListener('pageshow', function () {
+		if (arbitration.winner) watchExpiry(arbitration.winner);
+	});
+
 	function selectWinner(candidates) {
 		var eligible = candidates.filter(function (campaign) {
-			return campaignMatchesDevice(campaign) && !isCampaignBlocked(campaign);
+			return withinDates(campaign) && campaignMatchesDevice(campaign) && !isCampaignBlocked(campaign);
 		});
 
 		eligible.sort(compareCampaigns);
@@ -511,6 +643,7 @@
 		var labelId = campaign.dataset.bellepopupsLabelId || '';
 		var overlay;
 
+		campaign.dataset.bpcKeyboard = 'false';
 		campaign.dataset.bellepopupsSelected = 'true';
 		campaign.setAttribute('role', role);
 
@@ -524,9 +657,14 @@
 			campaign.setAttribute('aria-labelledby', labelId);
 		}
 
+		if (campaign.closest('[data-bellepopups-campaign-overlay]')) return;
 		overlay = document.createElement('div');
 		overlay.className = 'bellepopups-campaign__overlay bellepopups-campaign__overlay--pending bellepopups-campaign__overlay--device-' + (campaign.dataset.bellepopupsDevice || 'all');
 		overlay.dataset.bellepopupsCampaignOverlay = String(getCampaignId(campaign));
+		if (campaign.classList.contains('bpc-popup')) {
+			overlay.style.background = campaign.style.getPropertyValue('--shade');
+			overlay.style.padding = '0';
+		}
 		overlay.hidden = true;
 		campaign.parentNode.insertBefore(overlay, campaign);
 		overlay.appendChild(campaign);
@@ -574,6 +712,20 @@
 		target = overlay || campaign;
 		campaign.dataset.bellepopupsClosed = 'true';
 		resolveWinner(true);
+		var flow = campaign.querySelector('.bpc-flow[data-exit]');
+		function finishClose() {
+			hideClosedCampaign(campaign, overlay, target);
+		}
+		if (flow && window.bellePopupsMotion) {
+			campaign.style.pointerEvents = 'none';
+			window.bellePopupsMotion(campaign, flow.dataset.exit, flow.dataset.exitMs, true, finishClose);
+		} else {
+			finishClose();
+		}
+	}
+
+	function hideClosedCampaign(campaign, overlay, target) {
+		window.clearTimeout(expiryTimer);
 		campaign.setAttribute('aria-hidden', 'true');
 		campaign.classList.remove('bellepopups-campaign--visible');
 		campaign.setAttribute('hidden', 'hidden');
@@ -588,12 +740,14 @@
 
 	function showCampaign(campaign) {
 		var overlay;
+		stopWaiting();
 
 		if (
 			!campaign
 			|| campaign !== arbitration.winner
 			|| arbitration.resolved
 			|| arbitration.opened
+			|| !withinDates(campaign)
 			|| !campaignMatchesDevice(campaign)
 		) {
 			return;
@@ -625,8 +779,14 @@
 			overlay.classList.add('bellepopups-campaign__overlay--visible');
 		}
 
+		if (!fitCanvas(campaign)) return;
 		initializeCampaignLayout(campaign);
 		initializeModalAccessibility(campaign);
+		watchExpiry(campaign);
+		var flow = campaign.querySelector('.bpc-flow[data-entry]');
+		if (flow && window.bellePopupsMotion) {
+			window.bellePopupsMotion(campaign, flow.dataset.entry, flow.dataset.entryMs, false);
+		}
 	}
 
 	function getScrollPercent() {
@@ -645,10 +805,10 @@
 		var scrollable = scrollHeight - viewportHeight;
 
 		if (scrollable <= 0) {
-			return 100;
+			return 0;
 		}
 
-		return Math.min(100, Math.max(0, Math.round((scrollTop / scrollable) * 100)));
+		return Math.min(100, Math.max(0, (scrollTop * 100) / scrollable));
 	}
 
 	function evaluateScrollWinner() {
@@ -714,6 +874,13 @@
 			return;
 		}
 
+		if (!isolatedPreview || document.querySelector('.bpc-test-trigger')) {
+			campaigns = campaigns.filter(function (candidate) {
+				if (candidate.dataset.bellepopupsTrigger !== 'on_click') return true;
+				manual.set('bellepopups-' + getCampaignId(candidate), candidate);
+				return false;
+			});
+		}
 		winner = isolatedPreview ? campaigns[0] : selectWinner(campaigns);
 
 		campaigns.forEach(function (campaign) {
@@ -731,7 +898,11 @@
 		arbitration.winner = winner;
 		arbitration.selected = true;
 		prepareWinner(winner);
-		armWinner(winner);
+		if (isolatedPreview && winner.classList.contains('bpc-popup')) {
+			showCampaign(winner);
+		} else {
+			armWinner(winner);
+		}
 	}
 
 	document.addEventListener('click', function (event) {
@@ -739,6 +910,29 @@
 		var closeButton = event.target.closest('[data-bellepopups-close]');
 		var cta = event.target.closest('.bellepopups-campaign__button');
 
+		if (manual.size && !event.defaultPrevented && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+			var source = event.target.closest('a[href], [class*="bellepopups-"]');
+			var key = source && source.hash ? source.hash.slice(1) : '';
+			var byClass = event.target.closest('[class*="bellepopups-"]');
+			if (!manual.has(key) && byClass) {
+				key = Array.from(byClass.classList).find(function (name) {return manual.has(name);});
+			}
+			var requested = manual.get(key);
+			if (requested && withinDates(requested) && campaignMatchesDevice(requested)) {
+				event.preventDefault();
+				if (arbitration.winner && !arbitration.winner.hidden) return;
+				cleanupTrigger();
+				arbitration.winner = requested;
+				arbitration.opened = false;
+				arbitration.resolved = false;
+				arbitration.selected = true;
+				requested.dataset.bellepopupsClosed = 'false';
+				requested.style.pointerEvents = '';
+				prepareWinner(requested);
+				showCampaign(requested);
+				return;
+			}
+		}
 		if (overlay) {
 			closeButton = overlay.querySelector('[data-bellepopups-close]');
 

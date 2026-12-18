@@ -37,7 +37,6 @@ final class CampaignsPage {
 	 * @param DeviceRulesService $device_rules_service Device rules service.
 	 * @param ScheduleService $schedule_service Schedule service.
 	 * @param CampaignFormPage $form_page Form page.
-	 * @param CampaignPresetsPage $presets_page Presets page.
 	 */
 	private CampaignRepository $repository;
 
@@ -76,12 +75,6 @@ final class CampaignsPage {
 	 */
 	private CampaignFormPage $form_page;
 
-	/**
-	 * Campaign presets page renderer.
-	 *
-	 * @var CampaignPresetsPage
-	 */
-	private CampaignPresetsPage $presets_page;
 
 	/**
 	 * Shared campaign renderer.
@@ -99,17 +92,15 @@ final class CampaignsPage {
 	 * @param DeviceRulesService    $device_rules_service Device rules service.
 	 * @param ScheduleService       $schedule_service Schedule service.
 	 * @param CampaignFormPage      $form_page Campaign form page.
-	 * @param CampaignPresetsPage   $presets_page Campaign presets page.
 	 * @param CampaignRenderer      $campaign_renderer Shared campaign renderer.
 	 */
-	public function __construct( CampaignRepository $repository, CampaignTypeService $type_service, CampaignStatusService $status_service, DeviceRulesService $device_rules_service, ScheduleService $schedule_service, CampaignFormPage $form_page, CampaignPresetsPage $presets_page, CampaignRenderer $campaign_renderer ) {
+	public function __construct( CampaignRepository $repository, CampaignTypeService $type_service, CampaignStatusService $status_service, DeviceRulesService $device_rules_service, ScheduleService $schedule_service, CampaignFormPage $form_page, CampaignRenderer $campaign_renderer ) {
 		$this->repository           = $repository;
 		$this->type_service         = $type_service;
 		$this->status_service       = $status_service;
 		$this->device_rules_service = $device_rules_service;
 		$this->schedule_service     = $schedule_service;
 		$this->form_page            = $form_page;
-		$this->presets_page         = $presets_page;
 		$this->campaign_renderer    = $campaign_renderer;
 	}
 
@@ -119,27 +110,15 @@ final class CampaignsPage {
 	public function render(): void {
 		$action      = sanitize_key( (string) filter_input( INPUT_GET, 'action', FILTER_SANITIZE_FULL_SPECIAL_CHARS ) );
 		$campaign_id = absint( filter_input( INPUT_GET, 'campaign_id', FILTER_VALIDATE_INT ) );
-		$view        = sanitize_key( (string) filter_input( INPUT_GET, 'view', FILTER_SANITIZE_FULL_SPECIAL_CHARS ) );
-
-		if ( 'presets' === $view ) {
-			$this->render_presets();
-			return;
-		}
 
 		if ( 'new' === $action || 'edit' === $action ) {
-			$this->form_page->render( $campaign_id );
+			$this->form_page->render( 'new' === $action ? 0 : $campaign_id );
 			return;
 		}
 
 		$this->render_list();
 	}
 
-	/**
-	 * Render the presets screen from the dedicated submenu or legacy URL.
-	 */
-	public function render_presets(): void {
-		$this->presets_page->render();
-	}
 
 	/**
 	 * Render the custom campaign list.
@@ -148,26 +127,21 @@ final class CampaignsPage {
 		$campaigns   = $this->repository->all();
 		$counts      = $this->repository->get_status_counts();
 		$new_url     = admin_url( 'admin.php?page=bellepopups-campaigns&action=new' );
-		$presets_url = admin_url( 'admin.php?page=bellepopups-campaigns&view=presets' );
 		?>
 		<div class="wrap bellepopups-admin bellepopups-admin--campaigns">
-			<h1 class="screen-reader-text"><?php echo esc_html__( 'Visual campaigns', 'bellepopups' ); ?></h1>
+			<h1 class="screen-reader-text"><?php echo esc_html__( 'My popups', 'bellepopups' ); ?></h1>
 
 			<div class="bellepopups-page-header">
 				<div>
 					<div class="bellepopups-page-header__title" role="heading" aria-level="2">
-						<span class="bellepopups-page-header__title-strong"><?php echo esc_html__( 'Visual campaigns', 'bellepopups' ); ?></span>
-						<span class="bellepopups-page-header__title-light"><?php echo esc_html__( 'for bookings and promotions.', 'bellepopups' ); ?></span>
+						<span class="bellepopups-page-header__title-strong"><?php echo esc_html__( 'My popups', 'bellepopups' ); ?></span>
 					</div>
-					<p><?php echo esc_html__( 'Create, review, and publish popups, banners, and notices from one panel.', 'bellepopups' ); ?></p>
+					<p><?php echo esc_html__( 'Manage your popups.', 'bellepopups' ); ?></p>
 				</div>
 
 				<div class="bellepopups-header-actions">
 					<a class="button button-primary bellepopups-button-primary" href="<?php echo esc_url( $new_url ); ?>">
-						<?php echo esc_html__( 'Create campaign', 'bellepopups' ); ?>
-					</a>
-					<a class="button bellepopups-button-secondary" href="<?php echo esc_url( $presets_url ); ?>">
-						<?php echo esc_html__( 'Create from template', 'bellepopups' ); ?>
+						<?php echo esc_html__( 'New popup', 'bellepopups' ); ?>
 					</a>
 				</div>
 			</div>
@@ -177,35 +151,29 @@ final class CampaignsPage {
 			<?php if ( empty( $campaigns ) ) : ?>
 				<section class="bellepopups-empty" aria-labelledby="bellepopups-empty-title">
 					<h2 id="bellepopups-empty-title">
-						<?php echo esc_html__( 'You have not created any campaigns yet', 'bellepopups' ); ?>
+						<?php echo esc_html__( 'No popups yet', 'bellepopups' ); ?>
 					</h2>
-					<p>
-						<?php echo esc_html__( 'Start from scratch or use a template.', 'bellepopups' ); ?>
-					</p>
 					<a class="button button-primary bellepopups-button-primary" href="<?php echo esc_url( $new_url ); ?>">
-						<?php echo esc_html__( 'Create campaign', 'bellepopups' ); ?>
-					</a>
-					<a class="button bellepopups-button-secondary" href="<?php echo esc_url( $presets_url ); ?>">
-						<?php echo esc_html__( 'Create from template', 'bellepopups' ); ?>
+						<?php echo esc_html__( 'New popup', 'bellepopups' ); ?>
 					</a>
 				</section>
 			<?php else : ?>
-				<section class="bellepopups-list-summary" aria-label="<?php echo esc_attr__( 'Campaign summary', 'bellepopups' ); ?>">
+				<section class="bellepopups-list-summary" aria-label="<?php echo esc_attr__( 'Popup summary', 'bellepopups' ); ?>">
 					<div>
 						<strong><?php echo esc_html( (string) $counts['total'] ); ?></strong>
 						<span><?php echo esc_html__( 'Total', 'bellepopups' ); ?></span>
 					</div>
 					<div>
 						<strong><?php echo esc_html( (string) $counts['active'] ); ?></strong>
-						<span><?php echo esc_html__( 'Active', 'bellepopups' ); ?></span>
+						<span><?php echo esc_html__( 'Active popups', 'bellepopups' ); ?></span>
 					</div>
 					<div>
 						<strong><?php echo esc_html( (string) $counts['paused'] ); ?></strong>
-						<span><?php echo esc_html__( 'Paused', 'bellepopups' ); ?></span>
+						<span><?php echo esc_html__( 'Paused popups', 'bellepopups' ); ?></span>
 					</div>
 					<div>
 						<strong><?php echo esc_html( (string) $counts['draft'] ); ?></strong>
-						<span><?php echo esc_html__( 'Draft', 'bellepopups' ); ?></span>
+						<span><?php echo esc_html__( 'Disabled popups', 'bellepopups' ); ?></span>
 					</div>
 				</section>
 
@@ -287,9 +255,13 @@ final class CampaignsPage {
 			</td>
 			<td class="bellepopups-campaign-cell bellepopups-campaign-cell--actions">
 				<div class="bellepopups-row-actions" aria-label="<?php echo esc_attr__( 'Campaign actions', 'bellepopups' ); ?>">
+					<?php if ( \BellePopups\Canvas::read( $campaign->get_id() ) ) : ?>
+					<a target="_blank" rel="noopener" href="<?php echo esc_url( \BellePopups\Frontend\PreviewController::get_preview_url( $campaign->get_id() ) ); ?>"><?php echo esc_html__( 'Preview', 'bellepopups' ); ?></a>
+					<?php else : ?>
 					<button type="button" class="button-link bellepopups-row-actions__preview" data-bellepopups-list-preview-trigger data-bellepopups-list-preview="<?php echo esc_attr( $preview_json ); ?>" data-bellepopups-frontend-preview-url="<?php echo esc_url( \BellePopups\Frontend\PreviewController::get_preview_url( $campaign->get_id() ) ); ?>" aria-controls="bellepopups-list-preview" aria-expanded="false" aria-haspopup="dialog">
 						<?php echo esc_html__( 'Preview', 'bellepopups' ); ?>
 					</button>
+					<?php endif; ?>
 
 					<a href="<?php echo esc_url( $edit_url ); ?>">
 						<?php echo esc_html__( 'Edit', 'bellepopups' ); ?>
@@ -344,6 +316,13 @@ final class CampaignsPage {
 		}
 
 		if ( $this->status_service->can_activate( $status ) ) {
+			if ( \BellePopups\Canvas::read( $campaign->get_id() ) ) {
+				return array(
+					'action' => CampaignActionService::ACTION_ACTIVATE,
+					'label'  => __( 'Activate', 'bellepopups' ),
+					'url'    => $this->get_edit_url( $campaign ) . '#revisar-altura',
+				);
+			}
 			return array(
 				'action' => CampaignActionService::ACTION_ACTIVATE,
 				'label'  => __( 'Activate', 'bellepopups' ),
@@ -517,6 +496,7 @@ final class CampaignsPage {
 			return __( 'Homepage', 'bellepopups' );
 		}
 
+		if ( 'except_pages' === $scope ) { return 'Toda la web salvo ' . $page_count . ' ubicaciones'; }
 		if ( 'specific_pages' === $scope ) {
 			return $page_count > 0
 				? sprintf(
@@ -538,6 +518,7 @@ final class CampaignsPage {
 	private function get_trigger_label( Campaign $campaign ): string {
 		$trigger = sanitize_key( $campaign->get_trigger_type() );
 
+		if ( 'on_click' === $trigger ) { return 'Al pulsar #bellepopups-' . $campaign->get_id(); }
 		if ( 'after_delay' === $trigger ) {
 			return sprintf(
 				/* translators: %d: delay seconds. */
@@ -653,15 +634,15 @@ final class CampaignsPage {
 		$messages    = array(
 			'activated' => array(
 				'type' => 'success',
-				'text' => __( 'Campaign activated successfully.', 'bellepopups' ),
+				'text' => __( 'Popup activated.', 'bellepopups' ),
 			),
 			'paused'    => array(
 				'type' => 'success',
-				'text' => __( 'Campaign paused successfully.', 'bellepopups' ),
+				'text' => __( 'Popup paused.', 'bellepopups' ),
 			),
 			'trashed'   => array(
 				'type' => 'success',
-				'text' => __( 'Campaign moved to trash.', 'bellepopups' ),
+				'text' => __( 'Popup moved to trash.', 'bellepopups' ),
 			),
 			'error'     => array(
 				'type' => 'error',

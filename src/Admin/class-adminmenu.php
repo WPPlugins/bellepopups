@@ -68,28 +68,19 @@ final class AdminMenu {
 
 		add_submenu_page(
 			'bellepopups',
-			esc_html__( 'Create campaign', 'bellepopups' ),
-			esc_html__( 'Create campaign', 'bellepopups' ),
+			esc_html__( 'New popup', 'bellepopups' ),
+			esc_html__( 'New popup', 'bellepopups' ),
 			Capabilities::manage_plugin(),
 			$this->get_create_campaign_menu_slug()
 		);
 
 		add_submenu_page(
 			'bellepopups',
-			esc_html__( 'My campaigns', 'bellepopups' ),
-			esc_html__( 'My campaigns', 'bellepopups' ),
+			esc_html__( 'My popups', 'bellepopups' ),
+			esc_html__( 'My popups', 'bellepopups' ),
 			Capabilities::manage_plugin(),
 			'bellepopups-campaigns',
 			array( $this->campaigns_page, 'render' )
-		);
-
-		add_submenu_page(
-			'bellepopups',
-			esc_html__( 'Templates', 'bellepopups' ),
-			esc_html__( 'Templates', 'bellepopups' ),
-			Capabilities::manage_plugin(),
-			'bellepopups-templates',
-			array( $this->campaigns_page, 'render_presets' )
 		);
 	}
 
@@ -101,10 +92,6 @@ final class AdminMenu {
 	public function filter_submenu_file( $submenu_file ): string {
 		$submenu_file = is_string( $submenu_file ) ? $submenu_file : '';
 		$page         = sanitize_key( (string) filter_input( INPUT_GET, 'page', FILTER_SANITIZE_FULL_SPECIAL_CHARS ) );
-
-		if ( 'bellepopups-templates' === $page ) {
-			return 'bellepopups-templates';
-		}
 
 		if ( 'bellepopups-campaigns' !== $page ) {
 			return $submenu_file;

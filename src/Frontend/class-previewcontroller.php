@@ -113,6 +113,8 @@ final class PreviewController {
 			BELLEPOPUPS_BRAND_NAME
 		);
 
+		$pending = get_post_meta( $campaign_id, \BellePopups\Canvas::DRAFT, true );
+		$preview_trigger = $pending['data']['trigger_type'] ?? $campaign->get_trigger_type();
 		$this->renderer->set_campaigns( array( $campaign ) );
 		$this->assets->enqueue();
 
@@ -129,6 +131,9 @@ final class PreviewController {
 			<?php wp_head(); ?>
 		</head>
 		<body <?php body_class( 'bellepopups-isolated-preview' ); ?>>
+			<?php if ( 'on_click' === $preview_trigger ) : ?>
+				<a class="bpc-test-trigger" href="#bellepopups-<?php echo (int) $campaign_id; ?>">Abrir popup de prueba</a>
+			<?php endif; ?>
 			<main class="bellepopups-isolated-preview__page" aria-label="<?php echo esc_attr( $isolated_preview_label ); ?>">
 				<div class="bellepopups-isolated-preview__content" aria-hidden="true">
 					<span></span>

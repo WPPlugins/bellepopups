@@ -44,7 +44,7 @@ final class DisplayRulesService {
 	 * @param string $scope Scope.
 	 */
 	public function scope_exists( string $scope ): bool {
-		return array_key_exists( $scope, $this->get_scopes() );
+		return 'except_pages' === $scope || array_key_exists( $scope, $this->get_scopes() );
 	}
 
 	/**
@@ -284,6 +284,10 @@ final class DisplayRulesService {
 
 		if ( 'front_page' === $scope ) {
 			return is_front_page();
+		}
+
+		if ( 'except_pages' === $scope ) {
+			return ! ( ( is_singular() || is_home() || is_front_page() ) && in_array( get_queried_object_id(), $page_ids, true ) );
 		}
 
 		if ( 'specific_pages' === $scope ) {

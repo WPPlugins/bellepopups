@@ -7,6 +7,7 @@
 
 namespace BellePopups\Admin;
 
+use BellePopups\Canvas;
 use BellePopups\Domain\Campaign;
 use BellePopups\Frontend\CampaignRenderer;
 use BellePopups\Rendering\CampaignRenderContext;
@@ -182,6 +183,8 @@ final class CampaignFormPage {
 	 * Register WordPress hooks.
 	 */
 	public function register_hooks(): void {
+		add_action( 'wp_ajax_bellepopups_find_pages', array( $this, 'find_pages' ) );
+		add_action( 'wp_ajax_bellepopups_canvas', array( $this, 'save_canvas' ) );
 		add_action( 'admin_init', array( $this, 'handle_save' ) );
 		add_action( 'wp_ajax_bellepopups_save_campaign', array( $this, 'handle_global_save' ) );
 	}
@@ -189,6 +192,162 @@ final class CampaignFormPage {
 	/**
 	 * Save the complete editor form without changing campaign status.
 	 */
+	public function find_pages(): void {
+		check_ajax_referer( 'bellepopups_canvas', 'nonce' );
+		if ( ! current_user_can( Capabilities::manage_plugin() ) ) {
+			wp_send_json_error( 'Sin permiso.', 403 );
+		}
+		$query = sanitize_text_field( wp_unslash( $_POST['query'] ?? '' ) );
+		$types = $this->display_rules_service->get_location_post_types();
+		$rows = array();
+		if ( '' !== $query && $types ) {
+			$posts = get_posts( array(
+				'post_type' => array_keys( $types ),
+				'post_status' => 'publish',
+				's' => $query,
+				'search_columns' => array( 'post_title' ),
+				'posts_per_page' => 50,
+				'update_post_meta_cache' => false,
+				'update_post_term_cache' => false,
+			) );
+			foreach ( $posts as $post ) {
+				$rows[] = array( $post->ID, $types[ $post->post_type ], $post->post_title );
+			}
+		}
+		wp_send_json_success( $rows );
+	}
+
+	public function save_canvas(): void {
+		check_ajax_referer( 'bellepopups_canvas', 'nonce' );
+		if ( ! current_user_can( Capabilities::manage_plugin() ) ) {
+			wp_send_json_error( 'Sin permiso.', 403 );
+		}
+		$id = absint( $_POST['id'] ?? 0 );
+		$old = $id ? $this->repository->find( $id ) : null;
+		if ( $id && ( ! $old || ! Canvas::read( $id ) ) ) {
+			wp_send_json_error( 'Campaña no disponible.' );
+		}
+		if ( ! isset( $_POST['model'], $_POST['rules'] ) || ! is_string( $_POST['model'] ) || ! is_string( $_POST['rules'] ) ) {
+			wp_send_json_error( 'Recarga el editor antes de guardar.' );
+		}
+		$input = json_decode( wp_unslash( $_POST['model'] ), true ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Canvas::clean sanitizes each field after JSON decoding.
+		if ( ! is_array( $input ) || ! isset( $input['blocks'] ) || ! is_array( $input['blocks'] ) ) {
+			wp_send_json_error( 'El diseño está incompleto. No se han guardado cambios.' );
+		}
+		$model = Canvas::clean( $input );
+		$existing = $id ? Canvas::read( $id ) : array();
+		$draft = $id ? get_post_meta( $id, Canvas::DRAFT, true ) : array();
+		$previous = $draft['model']['blocks'] ?? $existing['blocks'] ?? array();
+		$content = static function ( $blocks ) {
+			return count( $blocks ) - count( wp_list_filter( $blocks, array( 'kind' => 'spacer' ) ) );
+		};
+		if ( $content( $model['blocks'] ) > max( 6, $content( $previous ) ) ) {
+			wp_send_json_error( 'Máximo 6 elementos por promoción.' );
+		}
+		foreach ( array( 'image' => 1, 'button' => 1, 'text' => 4 ) as $kind => $maximum ) {
+			$items = wp_list_filter( $model['blocks'], array( 'kind' => $kind ) );
+			$prior = wp_list_filter( $previous, array( 'kind' => $kind ) );
+			if ( count( $items ) > max( $maximum, count( $prior ) ) ) {
+				wp_send_json_error( 'Máximo 4 textos, una imagen y un botón.' );
+			}
+			if ( 'image' === $kind ) {
+				continue;
+			}
+			// Compare lengths independently of block order to preserve older designs.
+			$lengths = static function ( $rows ) {
+				$values = array();
+				foreach ( $rows as $row ) {
+					$values[] = preg_match_all( '/./us', str_replace( "\r\n", "\n", (string) ( $row['text'] ?? '' ) ) );
+				}
+				rsort( $values );
+				return $values;
+			};
+			$before = $lengths( $prior );
+			foreach ( $lengths( $items ) as $position => $length ) {
+				if ( $length > max( 'text' === $kind ? 150 : 30, $before[ $position ] ?? 0 ) ) {
+					wp_send_json_error( 'Máximo 150 caracteres por texto y 30 por botón.' );
+				}
+			}
+		}
+		$data = $this->get_campaign_data( $old );
+		$rules = json_decode( wp_unslash( $_POST['rules'] ), true ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Only allowlisted fields are read and sanitized individually below.
+		if ( ! is_array( $rules ) || array_diff( Canvas::RULES, array_keys( $rules ) ) ) {
+			wp_send_json_error( 'Recarga el editor antes de guardar.' );
+		}
+		foreach ( Canvas::RULES as $field ) {
+			if ( 'page_ids' === $field ) {
+				$data[ $field ] = $this->display_rules_service->sanitize_page_ids( $rules[ $field ] );
+			} elseif ( is_scalar( $rules[ $field ] ) ) {
+				$data[ $field ] = sanitize_text_field( (string) $rules[ $field ] );
+			}
+		}
+		if ( ! $this->display_rules_service->scope_exists( $data['display_scope'] ) || ( in_array( $data['display_scope'], array( 'specific_pages', 'except_pages' ), true ) && ! $this->display_rules_service->filter_public_page_ids( $data['page_ids'] ) ) ) {
+			wp_send_json_error( 'Selecciona al menos una página.' );
+		}
+		$data['type'] = 'modal';
+		$data['title'] = sanitize_text_field( wp_unslash( $_POST['title'] ?? '' ) ) ?: 'Mi popup';
+		$data['status'] = sanitize_key( $_POST['status'] ?? 'draft' );
+		$data['button_enabled'] = '0';
+		$data['bg_color'] = $model['paper'];
+		$data['message'] = $data['title'];
+		if ( ! $content( $model['blocks'] ) ) {
+			wp_send_json_error( 'Añade un elemento al popup.' );
+		}
+		foreach ( $model['blocks'] as $b ) {
+			if ( 'spacer' === $b['kind'] ) {
+				continue;
+			}
+			if ( 'image' === $b['kind'] ? ! $b['id'] : '' === $b['text'] ) {
+				wp_send_json_error( 'Completa los elementos vacíos antes de guardar.' );
+			}
+			if ( 'button' === $b['kind'] && 'link' === $b['action'] && ! $b['href'] ) {
+				wp_send_json_error( 'Falta el enlace de un botón.' );
+			}
+		}
+		$intent = sanitize_key( $_POST['operation'] ?? 'save' );
+		if ( 'duplicate' === $intent ) {
+			$id = 0;
+			$old = null;
+			$data['status'] = 'draft';
+			$data['title'] .= ' · Copia';
+		}
+		if ( 'on_click' === $data['trigger_type'] ) {
+			$data['frequency_type'] = 'always';
+		}
+		if ( $old && 'active' === $old->get_status() && 'apply' !== $intent ) {
+			$pending = array( 'model' => $model, 'data' => $data );
+			update_post_meta( $id, Canvas::DRAFT, wp_slash( $pending ) );
+			if ( get_post_meta( $id, Canvas::DRAFT, true ) !== $pending ) {
+				wp_send_json_error( 'No se pudo guardar el borrador.' );
+			}
+			$this->canvas_success( $id, 'active', true );
+		}
+		if ( 'apply' !== $intent && 'active' === $data['status'] ) {
+			$data['status'] = $old ? $old->get_status() : 'draft';
+		}
+		$before = $old ? $this->get_campaign_data( $old ) : null;
+		$result = $this->save_service->save( $id, wp_slash( $data ) );
+		if ( ! $result['success'] ) {
+			wp_send_json_error( implode( ' ', $result['errors'] ) );
+		}
+		$id = $result['campaign_id'];
+		update_post_meta( $id, Canvas::KEY, wp_slash( $model ) );
+		if ( Canvas::read( $id ) !== $model ) {
+			if ( $before ) {
+				$this->repository->update( $id, $before );
+			} else {
+				$this->repository->update_status( $id, 'draft' );
+			}
+			wp_send_json_error( 'No se pudo guardar el diseño.' );
+		}
+		delete_post_meta( $id, Canvas::DRAFT );
+		$this->canvas_success( $id, $data['status'], false );
+	}
+
+	private function canvas_success( $id, $status, $pending ) {
+		wp_send_json_success( array( 'id' => $id, 'status' => $status, 'pending' => $pending, 'url' => $this->get_form_url( $id, false ), 'preview' => wp_specialchars_decode( \BellePopups\Frontend\PreviewController::get_preview_url( $id ), ENT_QUOTES ) ) );
+	}
+
 	public function handle_global_save(): void {
 		if ( ! current_user_can( Capabilities::manage_plugin() ) ) {
 			wp_send_json_error( array( 'message' => __( 'You do not have permission to save campaigns.', 'bellepopups' ) ), 403 );
@@ -358,9 +517,17 @@ final class CampaignFormPage {
 
 		$flash                     = $this->get_flash();
 		$errors                    = isset( $flash['errors'] ) && is_array( $flash['errors'] ) ? $flash['errors'] : array();
-		$preset_id                 = ! $is_edit ? sanitize_key( (string) filter_input( INPUT_GET, 'preset', FILTER_SANITIZE_FULL_SPECIAL_CHARS ) ) : '';
-		$has_preset                = '' !== $preset_id && $this->preset_service->exists( $preset_id );
-		$data                      = isset( $flash['data'] ) && is_array( $flash['data'] ) ? $flash['data'] : $this->get_campaign_data( $campaign, $preset_id );
+		$data                      = isset( $flash['data'] ) && is_array( $flash['data'] ) ? $flash['data'] : $this->get_campaign_data( $campaign );
+		$canvas = Canvas::read( $campaign_id );
+		if ( $canvas || ! $is_edit ) {
+			$pending = $campaign_id ? get_post_meta( $campaign_id, Canvas::DRAFT, true ) : null;
+			if ( ! empty( $pending['model'] ) ) {
+				$canvas = $pending['model'];
+				$data = array_replace( $data, $pending['data'], array( 'status' => $campaign->get_status() ) );
+			}
+			Canvas::editor( $campaign_id, $data, $canvas, $this->display_rules_service->get_location_groups( $data['page_ids'] ) );
+			return;
+		}
 		$display_scopes            = $this->display_rules_service->get_scopes();
 		$display_scope             = $this->display_rules_service->normalize_scope( $data['display_scope'] );
 		$selected_location_ids     = $this->display_rules_service->sanitize_page_ids( $data['page_ids'] );
@@ -428,25 +595,35 @@ final class CampaignFormPage {
 		?>
 		<div class="wrap bellepopups-admin bellepopups-admin--form">
 			<h1 class="screen-reader-text">
-				<?php echo esc_html( $is_edit ? __( 'Edit campaign', 'bellepopups' ) : __( 'Create campaign', 'bellepopups' ) ); ?>
+				<?php echo esc_html( $is_edit ? __( 'Edit popup (classic editor)', 'bellepopups' ) : __( 'New popup', 'bellepopups' ) ); ?>
 			</h1>
 
 			<div class="bellepopups-form-shell">
 			<div class="bellepopups-page-header">
 				<div>
 					<div class="bellepopups-page-header__title" role="heading" aria-level="2">
-						<span class="bellepopups-page-header__title-strong"><?php echo esc_html( $is_edit ? __( 'Edit visual campaign', 'bellepopups' ) : __( 'Create visual campaign', 'bellepopups' ) ); ?></span>
-						<span class="bellepopups-page-header__title-light"><?php echo esc_html__( 'popup, banner, or notice.', 'bellepopups' ); ?></span>
+						<span class="bellepopups-page-header__title-strong"><?php echo esc_html( $is_edit ? __( 'Edit popup (classic editor)', 'bellepopups' ) : __( 'Create visual campaign', 'bellepopups' ) ); ?></span>
 					</div>
 					<p><?php echo esc_html__( 'Define message, design, and publication.', 'bellepopups' ); ?></p>
 				</div>
 
 				<a class="button bellepopups-button-secondary" href="<?php echo esc_url( admin_url( 'admin.php?page=bellepopups-campaigns' ) ); ?>">
-					<?php echo esc_html__( 'Back to campaigns', 'bellepopups' ); ?>
+					<?php echo esc_html__( 'Back to My popups', 'bellepopups' ); ?>
 				</a>
 			</div>
+			<button
+				type="button"
+				class="button button-primary bellepopups-button-primary bellepopups-mobile-preview-trigger"
+				data-bellepopups-mobile-preview-trigger
+				aria-controls="bellepopups-test-preview"
+				aria-expanded="false"
+				aria-haspopup="dialog"
+			>
+				<span class="dashicons dashicons-visibility" aria-hidden="true"></span>
+				<span><?php echo esc_html__( 'Preview', 'bellepopups' ); ?></span>
+			</button>
 
-			<?php $this->render_messages( $errors, $has_preset ); ?>
+			<?php $this->render_messages( $errors ); ?>
 
 			<?php
 			$editor_tabs       = array(
@@ -468,7 +645,7 @@ final class CampaignFormPage {
 				<input type="hidden" name="global_save_token" value="<?php echo esc_attr( wp_generate_uuid4() ); ?>" />
 
 				<div class="bellepopups-form-layout bellepopups-editor-layout">
-					<nav class="bellepopups-editor-tabs" aria-label="<?php echo esc_attr__( 'Campaign editor sections', 'bellepopups' ); ?>" role="tablist" data-bellepopups-editor-tabs>
+					<nav class="bellepopups-editor-tabs" aria-label="<?php echo esc_attr__( 'Popup editor sections', 'bellepopups' ); ?>" role="tablist" data-bellepopups-editor-tabs>
 							<?php foreach ( $editor_tabs as $editor_tab_key => $editor_tab_label ) : ?>
 								<?php
 								++$editor_tab_number;
@@ -513,7 +690,7 @@ final class CampaignFormPage {
 							<div class="bellepopups-editor-step__body">
 								<div class="bellepopups-step-group">
 									<div class="bellepopups-field">
-										<label for="bellepopups-title"><?php echo esc_html__( 'Internal campaign name', 'bellepopups' ); ?></label>
+										<label for="bellepopups-title"><?php echo esc_html__( 'Internal popup name', 'bellepopups' ); ?></label>
 										<input id="bellepopups-title" class="regular-text" type="text" name="title" value="<?php echo esc_attr( $data['title'] ); ?>" required placeholder="<?php echo esc_attr__( 'Example: August facial promotion', 'bellepopups' ); ?>" />
 										<p class="description"><?php echo esc_html__( 'Only you will see it in the panel.', 'bellepopups' ); ?></p>
 									</div>
@@ -1153,14 +1330,14 @@ final class CampaignFormPage {
 							<div class="bellepopups-form-actions">
 								<?php $this->render_step_navigation_button( 'previous' ); ?>
 								<button type="submit" class="button button-primary bellepopups-button-primary">
-									<?php echo esc_html__( 'Save campaign', 'bellepopups' ); ?>
+									<?php echo esc_html__( 'Save popup', 'bellepopups' ); ?>
 								</button>
 							</div>
 							</div>
 						</section>
 					</div>
 
-					<aside class="bellepopups-form-sidebar" aria-label="<?php echo esc_attr__( 'Campaign summary', 'bellepopups' ); ?>">
+					<aside class="bellepopups-form-sidebar" aria-label="<?php echo esc_attr__( 'Popup summary', 'bellepopups' ); ?>">
 						<section class="bellepopups-summary-card">
 							<h2><?php echo esc_html__( 'Summary', 'bellepopups' ); ?></h2>
 							<dl>
@@ -1213,7 +1390,7 @@ final class CampaignFormPage {
 									</button>
 								</div>
 							</div>
-							<p><?php echo esc_html__( 'Check how your campaign will look while you prepare it.', 'bellepopups' ); ?></p>
+							<p><?php echo esc_html__( 'Preview your popup as you edit.', 'bellepopups' ); ?></p>
 							<div class="bellepopups-live-preview__stage">
 								<div class="bellepopups-live-preview__browser">
 									<span></span>
@@ -1258,17 +1435,6 @@ final class CampaignFormPage {
 			</form>
 			</div>
 
-			<button
-				type="button"
-				class="button button-primary bellepopups-button-primary bellepopups-mobile-preview-trigger"
-				data-bellepopups-mobile-preview-trigger
-				aria-controls="bellepopups-test-preview"
-				aria-expanded="false"
-				aria-haspopup="dialog"
-			>
-				<span class="dashicons dashicons-visibility" aria-hidden="true"></span>
-				<span><?php echo esc_html__( 'Preview', 'bellepopups' ); ?></span>
-			</button>
 
 			<div id="bellepopups-test-preview" class="bellepopups-test-preview" data-bellepopups-test-preview hidden>
 				<div class="bellepopups-test-preview__overlay" data-bellepopups-test-overlay hidden></div>
@@ -1617,10 +1783,9 @@ final class CampaignFormPage {
 	 * Get current form data.
 	 *
 	 * @param ?Campaign $campaign Campaign.
-	 * @param string    $preset_id Preset id.
 	 * @return array<string, mixed>
 	 */
-	private function get_campaign_data( ?Campaign $campaign, string $preset_id = '' ): array {
+	private function get_campaign_data( ?Campaign $campaign ): array {
 		if ( $campaign ) {
 			return array(
 				'title'                   => $campaign->get_title(),
@@ -1727,7 +1892,7 @@ final class CampaignFormPage {
 			'image_overlay_color'     => CampaignImageService::DEFAULT_OVERLAY_COLOR,
 			'trust_text'              => '',
 		);
-		return $this->preset_service->apply_to_defaults( $defaults, $preset_id );
+		return $defaults;
 	}
 
 	/**
@@ -1796,9 +1961,8 @@ final class CampaignFormPage {
 	 * Render success or error messages.
 	 *
 	 * @param string[] $errors Errors.
-	 * @param bool     $has_preset Has preset.
 	 */
-	private function render_messages( array $errors, bool $has_preset = false ): void {
+	private function render_messages( array $errors ): void {
 		if ( '1' === filter_input( INPUT_GET, 'saved', FILTER_SANITIZE_FULL_SPECIAL_CHARS ) ) {
 			?>
 			<div class="notice notice-success bellepopups-notice">
@@ -1807,13 +1971,6 @@ final class CampaignFormPage {
 			<?php
 		}
 
-		if ( $has_preset && empty( $errors ) ) {
-			?>
-			<div class="notice notice-info bellepopups-notice">
-				<p><?php echo esc_html__( 'Template applied. Review the message, add the button link, and save the campaign when it is ready.', 'bellepopups' ); ?></p>
-			</div>
-			<?php
-		}
 
 		if ( empty( $errors ) ) {
 			return;
@@ -1847,7 +2004,7 @@ final class CampaignFormPage {
 					?>
 				</p>
 				<a class="button bellepopups-button-secondary" href="<?php echo esc_url( admin_url( 'admin.php?page=bellepopups-campaigns' ) ); ?>">
-					<?php echo esc_html__( 'Back to campaigns', 'bellepopups' ); ?>
+					<?php echo esc_html__( 'Back to My popups', 'bellepopups' ); ?>
 				</a>
 			</div>
 		</div>

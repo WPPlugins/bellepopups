@@ -1,113 +1,156 @@
 === BellePopups ===
 Contributors: bellewebstudio
-Tags: popup, announcement bar, modal, banner, accessibility
+Tags: popup, popup builder, modal, promotions, accessibility
 Requires at least: 6.0
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.2.2
+Stable tag: 0.3.51
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Create professional, responsive, and accessible popups with guided templates and controlled visual styles. Free, without upsells or a complex builder.
+Create a responsive WordPress popup with an image, text and a button. Preview three layouts and choose where, when and how often it appears.
 
 == Description ==
 
-= Professional popups without a complex builder =
+Turn a product photo and a short message into a timed promotion, a booking invitation or a store announcement. Start with a blank popup, arrange the content and check the result on desktop, tablet and mobile.
 
-BellePopups is a guided popup editor for creating responsive modal windows, announcement bars, floating banners, side notices, and compact notices without code.
+= Build a Black Friday offer =
 
-Start with one of 17 practical templates, choose a visual style, and check the result in the live desktop or mobile preview. Controlled typography, colors, alignment, and subtle animations make professional results easier without adding a free-form canvas.
+1. Open BellePopups and choose Create popup. Give the design a name so you can find it in My popups.
+2. Choose Add, then Image. Pick a photo from the WordPress Media Library. Set its alternative text there. Choose a square crop and check the whole bottle in each view.
+3. Add a short heading, the discount and the terms as separate text blocks. Use Enter for a line break. Adjust the font size and alignment for each screen.
+4. Insert a spacer above the button. Try 28 px on desktop and 20 px on mobile. When the copy gets taller, a side photo fills its column with 10 px above and below. Check the focal point after adding space. Drag elements to change their order.
+5. Add a button and paste the address of the collection. Set up any discount in your shop separately.
+6. Save the design to open the display settings. Select the pages, devices, trigger, frequency and optional dates. Keep the popup inactive until you have checked all three views and the link.
+7. Choose Active and save the settings. Test the page as a visitor. Pause the popup in My popups when the offer ends.
 
-Choose where and when each campaign appears with page targeting, device controls, date scheduling, triggers and visitor frequency settings.
+The visual editor currently uses Spanish labels. The English screenshots show translated labels for guidance. Look for Crear popup, Agregar, Guardar and Mis popups in the editor.
 
-Accessibility is built into the experience with keyboard-friendly modals, focus management, Escape support, reduced motion, and accessible names.
+= One design across three screens =
 
-BellePopups is entirely free. It has no Pro tier, locked controls, ads, telemetry, external fonts, or required external services.
+* Combine up to four text blocks, one image and one button. Each text block accepts up to 150 characters. The button label accepts up to 30.
+* Choose a left or right image column on desktop and tablet, or follow the block order. Mobile stacks the blocks. Desktop width follows the content up to 780 px.
+* Set the image width, crop and focal point separately for each view. Adjust corner radius, border and shadow.
+* Change the background, overlay opacity, close icon, entrance and exit effects. A button can open a link or close the popup.
+* Check each view as you edit. If a change would exceed the available height, shorten the copy, use a wider crop or reduce the spacing.
 
-Key features:
+= Where and when =
 
-* A guided editor with a large, faithful responsive preview.
-* 17 practical templates for bookings, offers, email updates, launches, notices, temporary closures, waiting lists, contact, and more.
-* Eight controlled visual styles with typography, color, alignment, and animation choices.
-* Responsive centered popups, top and bottom bars, floating banners, side notices, and compact notices.
-* Independent mobile image height and focal-position controls with safe inheritance from desktop and tablet framing.
-* Keyboard-friendly modal behavior with focus trapping, restoration, Escape, inert page content, and reduced-motion support.
-* Display rules for the whole website, the home page, or selected locations.
-* Optional start and end dates.
-* Device targeting for all devices, desktop, or mobile.
-* Display frequency after a visitor closes a notice.
-* Essential on-load, delay, and scroll triggers.
-* Quick admin actions to activate, pause, or move notices to the trash.
+Choose the whole site, the homepage, specific pages or exclusions. Target all devices, desktop and tablet together, or mobile only. Open the popup on page load, after a delay, at a scroll threshold or when someone clicks a link or button.
 
-BellePopups does not make its own external requests, does not load its own external fonts, does not create its own cookies, and does not include its own external tracking.
+After dismissal, show it again on each visit, once per session or after a chosen number of days. Optional dates let you schedule an offer. Check the time zone in WordPress before scheduling.
 
 == Installation ==
 
-1. Upload the `bellepopups` folder to the `/wp-content/plugins/` directory.
-2. Activate the plugin from the WordPress Plugins screen.
-3. Open BellePopups from the main admin menu.
-4. Create a popup, review its display rules, and activate it when it is ready.
+1. In WordPress, open Plugins > Add New Plugin and search for BellePopups by BelleWeb. Alternatively, upload the installable ZIP.
+2. Install and activate BellePopups.
+3. Open BellePopups in the admin menu and choose Create popup.
 
 == Frequently Asked Questions ==
 
-= What types of notices can I create in this version? =
+= What happens to older notices? =
 
-You can create centered popups, top bars, bottom bars, floating banners, side notices, and compact notices.
+New designs start as a centered popup. Existing notices, including bars and banners, remain editable in their original editor.
 
-= Does BellePopups include templates? =
+= Can I use different content on mobile? =
 
-Yes. It includes 17 differentiated templates for common goals such as bookings, promotions, email updates, launches, important notices, temporary closures, waiting lists, contact, and seasonal campaigns. A template always opens as a draft with no destination URL or image carried over, so you can review it safely.
+The content and block order are shared. Adjust text size, text and button alignment, photo framing and spacer height for each view. Set a spacer to zero to remove that gap in one view.
 
-= Can I choose where a popup appears? =
+= Why is the popup missing? =
 
-Yes. You can show it across the whole website, only on the home page, or on selected locations.
+Check its status, page, device, dates and trigger. A previous dismissal can suppress it. Try a private window. A design that cannot fit a very short screen can be hidden instead of displaying an internal scrollbar.
 
-= Can I schedule popups by date? =
+= How do I open it from a button? =
 
-Yes. You can set an optional start date and end date. BellePopups uses those dates to decide whether a notice should be displayed.
+Choose the click trigger in the display settings. Copy the generated link to the button on your page. Keep the popup active on that page.
 
-= Can I show notices only on mobile or desktop? =
+= Can I add a signup form or apply a discount? =
 
-Yes. Each notice can be shown on all devices, only on desktop, or only on mobile.
+Use the button to link to a page with your form or to your store. Your form plugin collects the details and your shop applies the discount.
 
-= Does BellePopups include analytics or tracking? =
+= Can visitors use a keyboard? =
 
-No. BellePopups does not include reports, visitor tracking, or its own analytics dashboard.
+Visitors can navigate the dialog with Tab and dismiss it with Escape. The popup supports reduced motion.
 
-= Does the plugin connect to external platforms? =
+= What if I use a cache or CDN? =
 
-No. BellePopups does not send data to external servers and does not make its own external requests.
-
-= Does BellePopups create cookies? =
-
-No. BellePopups does not create its own cookies.
-
-= Why does BellePopups use browser storage? =
-
-BellePopups may use `sessionStorage` or `localStorage` to remember that a visitor closed a notice and avoid showing it again too soon, depending on the configured frequency.
+Scheduled changes rely on WP-Cron. If an old offer remains visible, clear the page cache and any external CDN cache. Developers can connect the bellepopups_purge_page_cache action to a cache provider.
 
 == Privacy ==
 
-BellePopups does not send data to external servers and does not create its own cookies. To avoid showing a closed notice repeatedly, it may use browser local storage with keys prefixed with `bellepopups_*`.
-
-This storage only remembers that a notice was closed and, when applicable, when that close state expires. It does not contain personal data, does not store IP addresses, does not store emails, and does not identify the visitor.
-
-BellePopups does not include its own external tracking.
+BellePopups does not add its own tracking, analytics or cookies. Depending on the frequency setting, sessionStorage or localStorage may remember a dismissal and its expiry. The plugin does not require an external account.
 
 == Uninstall ==
 
-In this version, BellePopups does not automatically delete notices created by the user when the plugin is uninstalled. This conservative behavior helps avoid accidental content loss.
+Uninstalling the plugin preserves saved notices to avoid accidental loss.
 
 == Screenshots ==
 
-1. Large responsive preview inside the guided campaign editor.
-2. Controlled visual styles with live customization.
-3. Ready-to-use templates for common business goals.
-4. Mobile image framing and focal-position controls.
-5. Display rules for locations, devices, dates, triggers, and visitor frequency.
-6. Campaign overview for reviewing, activating, pausing, and managing notices.
+1. A Black Friday offer with a photo, four text blocks and a button.
+2. Start with an empty popup and the Add menu.
+3. Set the discount size and weight in the desktop view.
+4. Adjust the image column on tablet.
+5. Choose a square crop and focal point on mobile.
+6. Set the pages, devices, delay, frequency and activation status.
+7. Adjust the spacer above the button on desktop.
+8. Choose a separate spacer height on mobile.
 
 == Changelog ==
+
+= 0.3.51 =
+
+* Keep the chosen crop when fitting a stacked image on short screens. Reserve room for the close button below the WordPress toolbar.
+
+= 0.3.50 =
+
+* Place the close button outside every new editor popup and use 10 px insets for image layouts.
+
+= 0.3.49 =
+
+* Extend side photos to match taller text while keeping the 10 px top and bottom insets.
+
+= 0.3.48 =
+
+* Choose contrasting button text when its color is missing or invalid.
+
+= 0.3.47 =
+
+* Use 10 px around side-by-side photos.
+* Fit desktop width automatically to text, buttons and image column proportions, up to 780 pixels.
+
+= 0.3.44 =
+
+* Choose left, right or block order separately for desktop and tablet.
+
+= 0.3.43 =
+
+* Fill the photo column on short landscape screens without stretching the image.
+
+= 0.3.41 =
+
+* Recover popups after rotation and fit photo layouts on short landscape screens.
+
+= 0.3.40 =
+
+* Restore page and post search and check all layout heights before activation.
+
+= 0.3.39 =
+
+* Prevent deletion from expanding images beyond the layout limit.
+* Restart editor previews independently when switching effects.
+
+= 0.3.38 =
+
+* Discard rejected image selections across all device views.
+* Match the WordPress menu icon to the editor.
+
+= 0.3.36 =
+
+* Recheck stored campaign dates in the browser to prevent expired offers on cached pages.
+* Limit popup height during editing. New popup designs cannot scroll internally.
+* Keep keyboard focus on the close icon when a popup opens and bring focused actions into view.
+* Added a blank visual popup editor with responsive previews and draggable elements.
+* Updated the welcome screen and popup list. Existing campaigns keep their original editor.
 
 = 0.2.2 =
 

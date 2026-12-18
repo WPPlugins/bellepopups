@@ -15,3 +15,5 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
  * accidentales. Una opción explícita de borrado puede añadirse en una fase
  * futura si el producto lo requiere.
  */
+
+delete_option( 'bellepopups_cache_version' );

@@ -47,7 +47,6 @@ final class Assets {
 		$allowed_screens = array(
 			'toplevel_page_bellepopups',
 			'bellepopups_page_bellepopups-campaigns',
-			'bellepopups_page_bellepopups-templates',
 		);
 
 		if ( ! in_array( $hook_suffix, $allowed_screens, true ) ) {

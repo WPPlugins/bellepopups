@@ -22,7 +22,6 @@ final class WelcomePage {
 	 */
 	public function render(): void {
 		$new_url      = admin_url( 'admin.php?page=bellepopups-campaigns&action=new' );
-		$presets_url  = admin_url( 'admin.php?page=bellepopups-templates' );
 		$demo_classes = implode(
 			' ',
 			array(
@@ -44,31 +43,23 @@ final class WelcomePage {
 			<section class="bellepopups-welcome-hero" aria-labelledby="bellepopups-title">
 				<div class="bellepopups-welcome-hero__content">
 					<div class="bellepopups-welcome-hero__brand">
-						<span class="bellepopups-welcome-hero__mark" aria-hidden="true">
-							<img src="<?php echo esc_url( AssetVersion::url( 'assets/images/bellepopups-icon.png' ) ); ?>" alt="" />
-						</span>
-						<span class="bellepopups-welcome-hero__wordmark" aria-label="<?php echo esc_attr( BELLEPOPUPS_BRAND_NAME ); ?>">
-							<span class="bellepopups-welcome-hero__wordmark-light"><?php echo esc_html( substr( BELLEPOPUPS_BRAND_NAME, 0, 5 ) ); ?></span><span class="bellepopups-welcome-hero__wordmark-strong"><?php echo esc_html( substr( BELLEPOPUPS_BRAND_NAME, 5 ) ); ?></span>
-						</span>
+						<strong class="bp-signature"><i aria-hidden="true"></i>Belle<b>Popups</b></strong>
 					</div>
 
 					<div id="bellepopups-title" class="bellepopups-welcome-hero__title" role="heading" aria-level="2">
-						<span class="bellepopups-welcome-hero__title-strong"><?php echo esc_html__( 'Professional popups, without complications', 'bellepopups' ); ?></span>
-						<span class="bellepopups-welcome-hero__title-light"><?php echo esc_html__( 'Ready for every screen.', 'bellepopups' ); ?></span>
-						<span class="bellepopups-welcome-hero__title-mobile-strong"><?php echo esc_html__( 'Professional popups', 'bellepopups' ); ?></span>
-						<span class="bellepopups-welcome-hero__title-mobile-light"><?php echo esc_html__( 'without complications.', 'bellepopups' ); ?></span>
+						<span class="bellepopups-welcome-hero__title-strong"><?php echo esc_html__( 'Create your popup', 'bellepopups' ); ?></span>
+						<span class="bellepopups-welcome-hero__title-light"><?php echo esc_html__( 'in minutes', 'bellepopups' ); ?></span>
+						<span class="bellepopups-welcome-hero__title-mobile-strong"><?php echo esc_html__( 'Create your popup', 'bellepopups' ); ?></span>
+						<span class="bellepopups-welcome-hero__title-mobile-light"><?php echo esc_html__( 'in minutes', 'bellepopups' ); ?></span>
 					</div>
 
 					<p class="bellepopups-welcome-hero__lead">
-						<?php echo esc_html__( 'Start with a useful template, choose a safe visual style, and check the responsive preview. Accessibility is built in.', 'bellepopups' ); ?>
+						<?php echo esc_html__( 'Add an image, text and a button. Preview the result on mobile, tablet and desktop.', 'bellepopups' ); ?>
 					</p>
 
 					<div class="bellepopups-welcome-hero__actions">
 						<a class="button button-primary bellepopups-button-primary" href="<?php echo esc_url( $new_url ); ?>">
-							<?php echo esc_html__( 'Create campaign', 'bellepopups' ); ?>
-						</a>
-						<a class="button bellepopups-button-secondary" href="<?php echo esc_url( $presets_url ); ?>">
-							<?php echo esc_html__( 'View templates', 'bellepopups' ); ?>
+							<?php echo esc_html__( 'Create popup', 'bellepopups' ); ?>
 						</a>
 					</div>
 				</div>

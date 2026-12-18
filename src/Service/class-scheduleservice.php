@@ -31,6 +31,9 @@ final class ScheduleService {
 		}
 
 		$date = trim( wp_unslash( (string) $date ) );
+		if ( '' === $date ) {
+			return '';
+		}
 
 		if ( $this->is_valid_date( $date ) ) {
 			return $date;
@@ -65,7 +68,6 @@ final class ScheduleService {
 		}
 
 		$date = trim( wp_unslash( (string) $date ) );
-
 		return '' === $date || $this->is_valid_date( $date ) || '' !== $this->parse_display_date( $date );
 	}
 

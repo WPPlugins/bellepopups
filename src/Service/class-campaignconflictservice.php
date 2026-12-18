@@ -107,6 +107,9 @@ final class CampaignConflictService {
 	 * @param array<string, mixed> $second Second targeting definition.
 	 */
 	public function targeting_overlaps( array $first, array $second ): bool {
+		if ( 'on_click' === ( $first['trigger_type'] ?? '' ) || 'on_click' === ( $second['trigger_type'] ?? '' ) ) {
+			return false;
+		}
 		$first  = $this->normalize_targeting( $first );
 		$second = $this->normalize_targeting( $second );
 
@@ -125,13 +128,14 @@ final class CampaignConflictService {
 		$scope    = $this->display_rules_service->normalize_scope( $data['display_scope'] ?? DisplayRulesService::DEFAULT_SCOPE );
 		$page_ids = $this->display_rules_service->sanitize_page_ids( $data['page_ids'] ?? array() );
 
-		if ( 'specific_pages' !== $scope ) {
+		if ( ! in_array( $scope, array( 'specific_pages', 'except_pages' ), true ) ) {
 			$page_ids = array();
 		}
 
 		sort( $page_ids, SORT_NUMERIC );
 
 		return array(
+			'manual' => 'on_click' === ( $data['trigger_type'] ?? '' ),
 			'display_scope' => $scope,
 			'page_ids'      => $page_ids,
 			'start_date'    => $this->schedule_service->normalize_date( $data['start_date'] ?? '' ),
@@ -148,6 +152,7 @@ final class CampaignConflictService {
 	 */
 	private function get_campaign_targeting( Campaign $campaign ): array {
 		return array(
+			'trigger_type' => $campaign->get_trigger_type(),
 			'display_scope' => $campaign->get_display_scope(),
 			'page_ids'      => $campaign->get_page_ids(),
 			'start_date'    => $campaign->get_start_date(),
@@ -207,6 +212,12 @@ final class CampaignConflictService {
 			return $this->front_page_overlaps( $first_scope, $first_ids );
 		}
 
+		if ( 'except_pages' === $first_scope && 'specific_pages' === $second_scope ) {
+			return (bool) array_diff( $second_ids, $first_ids );
+		}
+		if ( 'except_pages' === $second_scope && 'specific_pages' === $first_scope ) {
+			return (bool) array_diff( $first_ids, $second_ids );
+		}
 		if ( 'specific_pages' === $first_scope && 'specific_pages' === $second_scope ) {
 			return array() !== array_intersect( $first_ids, $second_ids );
 		}
@@ -228,6 +239,9 @@ final class CampaignConflictService {
 		$front_page_option = get_option( 'page_on_front' );
 		$front_page_id     = 'page' === get_option( 'show_on_front' ) && is_numeric( $front_page_option ) ? (int) $front_page_option : 0;
 
+		if ( 'except_pages' === $scope ) {
+			return ! in_array( $front_page_id, $page_ids, true );
+		}
 		if ( 'specific_pages' === $scope ) {
 			return $front_page_id > 0 && in_array( $front_page_id, $page_ids, true );
 		}

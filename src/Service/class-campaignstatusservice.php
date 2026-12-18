@@ -25,13 +25,13 @@ final class CampaignStatusService {
 	public function get_statuses(): array {
 		return array(
 			'draft'  => array(
-				'label' => __( 'Draft', 'bellepopups' ),
+				'label' => __( 'Disabled popup', 'bellepopups' ),
 			),
 			'active' => array(
-				'label' => __( 'Active', 'bellepopups' ),
+				'label' => __( 'Active popup', 'bellepopups' ),
 			),
 			'paused' => array(
-				'label' => __( 'Paused', 'bellepopups' ),
+				'label' => __( 'Paused popup', 'bellepopups' ),
 			),
 		);
 	}

@@ -35,10 +35,11 @@ final class Assets {
 			AssetVersion::for_path( 'assets/css/frontend.css' )
 		);
 
+		wp_enqueue_script( 'bellepopups-motion', BELLEPOPUPS_URL . 'assets/js/motion.js', array(), BELLEPOPUPS_VERSION, true );
 		wp_enqueue_script(
 			'bellepopups-frontend',
 			BELLEPOPUPS_URL . 'assets/js/frontend.js',
-			array(),
+			array( 'bellepopups-motion' ),
 			AssetVersion::for_path( 'assets/js/frontend.js' ),
 			true
 		);

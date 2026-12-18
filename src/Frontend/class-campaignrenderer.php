@@ -183,6 +183,18 @@ final class CampaignRenderer {
 			$class .= ' bellepopups-campaign--has-image bellepopups-campaign--image-' . $image_layout;
 		}
 
+		$canvas = \BellePopups\Canvas::read( $campaign->get_id() );
+		if ( $canvas && PreviewController::is_preview_request() ) {
+			$pending = get_post_meta( $campaign->get_id(), \BellePopups\Canvas::DRAFT, true );
+			$canvas = $pending['model'] ?? $canvas;
+		}
+		if ( $canvas ) {
+			if ( PreviewController::is_preview_request() ) {
+				$class = str_replace( 'bellepopups-campaign--device-' . $device_scope, 'bellepopups-campaign--device-all', $class );
+				$device_scope = 'all';
+			}
+			$class .= ' bpc-popup';
+		}
 		$is_modal     = 'modal' === $type;
 		$color_tokens = $this->visual_style_service->get_color_tokens(
 			$campaign->get_bg_color(),
@@ -219,6 +231,11 @@ final class CampaignRenderer {
 			$style_parts[] = sprintf( '--bellepopups-campaign-overlay-opacity: %s', (string) ( $image_overlay / 100 ) );
 		}
 
+		if ( $canvas ) {
+			$style_parts[] = '--bpc-radius:' . (int) ( $canvas['radius'] ?? 18 ) . 'px';
+			$style_parts[] = '--paper:' . $canvas['paper'];
+			$style_parts[] = '--shade:' . $canvas['overlay'] . sprintf( '%02x', round( $canvas['opacity'] * 2.55 ) );
+		}
 		$style                       = implode( '; ', $style_parts ) . ';';
 		$disabled_control_attributes = $context->is_interactive() ? '' : ' tabindex="-1" aria-hidden="true"';
 		$hidden_attributes           = $context->is_initially_hidden() ? ' aria-hidden="true" hidden' : ' aria-hidden="false"';
@@ -226,13 +243,13 @@ final class CampaignRenderer {
 		ob_start();
 
 		printf(
-			'<section class="%1$s" data-bellepopups-campaign="%2$s" data-bellepopups-id="%2$s" data-bellepopups-device="%11$s" data-bellepopups-trigger="%6$s" data-bellepopups-delay="%7$s" data-bellepopups-scroll="%8$s" data-bellepopups-frequency="%9$s" data-bellepopups-frequency-days="%10$s" data-bellepopups-role="%3$s" data-bellepopups-label-id="%4$s" data-bellepopups-render-mode="%12$s" data-bellepopups-render-viewport="%13$s" data-bellepopups-render-locale="%14$s" data-bellepopups-accessibility-mode="%15$s" data-bellepopups-animation="%17$s" data-bellepopups-canonical-campaign style="%5$s"%16$s>',
+			'<section class="%1$s" data-bellepopups-campaign="%2$s" data-bellepopups-id="%2$s" data-bellepopups-device="%11$s" data-bellepopups-trigger="%6$s" data-bellepopups-delay="%7$s" data-bellepopups-scroll="%8$s" data-bellepopups-frequency="%9$s" data-bellepopups-frequency-days="%10$s" data-bellepopups-role="%3$s" data-bellepopups-label-id="%4$s" data-bellepopups-render-mode="%12$s" data-bellepopups-render-viewport="%13$s" data-bellepopups-render-locale="%14$s" data-bellepopups-accessibility-mode="%15$s" data-bellepopups-animation="%17$s" data-bellepopups-start="%18$s" data-bellepopups-until="%19$s" data-bellepopups-canonical-campaign style="%5$s"%16$s>',
 			esc_attr( $class ),
 			esc_attr( (string) $campaign->get_id() ),
 			esc_attr( $is_modal ? 'dialog' : 'status' ),
 			esc_attr( $is_modal ? $label_id : '' ),
 			esc_attr( $style ),
-			esc_attr( $campaign->get_trigger_type() ),
+			esc_attr( $pending['data']['trigger_type'] ?? $campaign->get_trigger_type() ),
 			esc_attr( (string) $campaign->get_delay_seconds() ),
 			esc_attr( (string) $campaign->get_scroll_percent() ),
 			esc_attr( $campaign->get_frequency_type() ),
@@ -243,9 +260,15 @@ final class CampaignRenderer {
 			esc_attr( $context->get_locale() ),
 			esc_attr( $context->get_accessibility_mode() ),
 			$hidden_attributes, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Fixed renderer-owned attributes.
-			esc_attr( $animation )
+			esc_attr( $animation ),
+			esc_attr( self::schedule_boundary( $campaign->get_start_date() ) ),
+			esc_attr( self::schedule_boundary( $campaign->get_end_date(), true ) )
 		);
 
+		if ( $canvas ) {
+			\BellePopups\Canvas::output( $canvas, $label_id, $context->links_are_enabled() );
+			return (string) ob_get_clean();
+		}
 		echo '<span class="bellepopups-campaign__image-overlay" data-bellepopups-canonical-image-overlay aria-hidden="true"' . ( $has_background ? '' : ' hidden' ) . '></span>';
 		echo '<div class="bellepopups-campaign__layout">';
 		echo '<span class="bellepopups-campaign__image" data-bellepopups-canonical-image aria-hidden="true"' . ( $has_image && 'none' !== $image_layout && ! $has_background ? '' : ' hidden' ) . '>';
@@ -348,5 +371,17 @@ final class CampaignRenderer {
 	 */
 	private function normalize_button_radius( string $radius ): string {
 		return in_array( $radius, array( 'square', 'soft', 'pill' ), true ) ? $radius : 'soft';
+	}
+
+	/** Use site-local midnights, including daylight-saving changes. */
+	private static function schedule_boundary( string $date, bool $after = false ): string {
+		if ( '' === $date ) {
+			return '';
+		}
+		$day = \DateTimeImmutable::createFromFormat( '!Y-m-d', $date, wp_timezone() );
+		if ( ! $day || $day->format( 'Y-m-d' ) !== $date ) {
+			return '';
+		}
+		return (string) ( $after ? $day->modify( '+1 day' ) : $day )->getTimestamp();
 	}
 }

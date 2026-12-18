@@ -10,7 +10,6 @@ namespace BellePopups;
 use BellePopups\Admin\AdminMenu;
 use BellePopups\Admin\Assets;
 use BellePopups\Admin\CampaignFormPage;
-use BellePopups\Admin\CampaignPresetsPage;
 use BellePopups\Admin\CampaignsPage;
 use BellePopups\Frontend\Assets as FrontendAssets;
 use BellePopups\Frontend\CampaignRenderer;
@@ -93,6 +92,7 @@ final class Plugin {
 		$campaign_preset_service = new CampaignPresetService();
 		$campaign_repository     = new CampaignRepository( $campaign_type_service, $campaign_status_service, $display_rules_service, $display_timing_service, $device_rules_service, $frequency_service, $visual_style_service, $schedule_service, $campaign_image_service, $image_framing_service );
 		$campaign_validation     = new CampaignValidationService( $campaign_type_service, $campaign_status_service, $display_rules_service, $display_timing_service, $device_rules_service, $frequency_service, $visual_style_service, $schedule_service, $campaign_image_service, $image_framing_service );
+		( new Service\PageCache( $campaign_repository ) )->register_hooks();
 		$campaign_conflicts      = new CampaignConflictService( $campaign_repository, $display_rules_service, $device_rules_service, $schedule_service );
 		$campaign_save_service   = new CampaignSaveService( $campaign_repository, $campaign_validation, $campaign_conflicts );
 		$campaign_post_type      = new CampaignPostType( $campaign_type_service, $campaign_status_service, $display_rules_service, $display_timing_service, $device_rules_service, $frequency_service, $visual_style_service, $schedule_service, $campaign_image_service, $image_framing_service );
@@ -105,8 +105,7 @@ final class Plugin {
 			$welcome_page          = new Admin\WelcomePage();
 			$campaign_actions      = new CampaignActionService( $campaign_repository, $campaign_status_service, $campaign_conflicts );
 			$campaign_form_page    = new CampaignFormPage( $campaign_repository, $campaign_save_service, $campaign_preset_service, $campaign_type_service, $campaign_status_service, $display_rules_service, $display_timing_service, $device_rules_service, $frequency_service, $visual_style_service, $campaign_image_service, $campaign_renderer, $image_framing_service );
-			$campaign_presets_page = new CampaignPresetsPage( $campaign_preset_service, $campaign_renderer );
-			$campaigns_page        = new CampaignsPage( $campaign_repository, $campaign_type_service, $campaign_status_service, $device_rules_service, $schedule_service, $campaign_form_page, $campaign_presets_page, $campaign_renderer );
+			$campaigns_page        = new CampaignsPage( $campaign_repository, $campaign_type_service, $campaign_status_service, $device_rules_service, $schedule_service, $campaign_form_page, $campaign_renderer );
 			$admin_menu            = new AdminMenu( $welcome_page, $campaigns_page );
 
 			$admin_menu->register_hooks();
