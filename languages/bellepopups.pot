@@ -2,15 +2,15 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: BellePopups 0.3.47\n"
+"Project-Id-Version: BellePopups 0.3.52\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/bellepopups\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-18T15:00:00+00:00\n"
-"PO-Revision-Date: 2026-12-18T15:00:00+00:00\n"
+"POT-Creation-Date: 2026-12-18T17:10:53+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: bellepopups\n"
 
@@ -21,7 +21,7 @@ msgstr ""
 
 #. Description of the plugin
 #: bellepopups.php
-msgid "Guided, responsive, and accessible popups, banners, and notices without a complex builder."
+msgid "Build a popup with an image, text and a button. Choose when and where it appears."
 msgstr ""
 
 #. Author of the plugin
@@ -54,11 +54,13 @@ msgstr ""
 
 #: src/Admin/class-assets.php:90
 #: src/Admin/class-campaignformpage.php:938
+#: src/class-canvas.php:268
 msgid "Select image"
 msgstr ""
 
 #: src/Admin/class-assets.php:91
 #: src/Admin/class-campaignformpage.php:938
+#: src/class-canvas.php:320
 msgid "Change image"
 msgstr ""
 
@@ -106,6 +108,7 @@ msgid "%1$s is not available for %2$s. It will be shown as %3$s."
 msgstr ""
 
 #: src/Admin/class-assets.php:102
+#: src/class-canvas.php:230
 #: src/Service/class-displaytimingservice.php:30
 msgid "On page load"
 msgstr ""
@@ -123,6 +126,7 @@ msgid "On scroll at %s%%"
 msgstr ""
 
 #: src/Admin/class-assets.php:107
+#: src/class-canvas.php:307
 #: src/Service/class-campaignpresetservice.php:727
 msgid "Learn more"
 msgstr ""
@@ -149,6 +153,7 @@ msgstr ""
 #: src/Admin/class-assets.php:112
 #: src/Admin/class-campaignformpage.php:1353
 #: src/Admin/class-campaignformpage.php:1693
+#: src/class-canvas.php:206
 msgid "Button"
 msgstr ""
 
@@ -245,6 +250,7 @@ msgstr ""
 
 #: src/Admin/class-assets.php:147
 #: src/Admin/class-campaignformpage.php:1423
+#: src/class-canvas.php:255
 msgid "Save draft"
 msgstr ""
 
@@ -275,6 +281,69 @@ msgstr ""
 
 #: src/Admin/class-assets.php:153
 msgid "You have unsaved campaign changes."
+msgstr ""
+
+#: src/Admin/class-campaignformpage.php:198
+#: src/Admin/class-campaignformpage.php:223
+msgid "Permission denied."
+msgstr ""
+
+#: src/Admin/class-campaignformpage.php:228
+msgid "Campaign unavailable."
+msgstr ""
+
+#: src/Admin/class-campaignformpage.php:231
+#: src/Admin/class-campaignformpage.php:275
+msgid "Reload the editor before saving."
+msgstr ""
+
+#: src/Admin/class-campaignformpage.php:235
+msgid "The design is incomplete. No changes were saved."
+msgstr ""
+
+#: src/Admin/class-campaignformpage.php:245
+msgid "Maximum of 6 elements per promotion."
+msgstr ""
+
+#: src/Admin/class-campaignformpage.php:251
+msgid "Maximum of 4 text blocks, one image and one button."
+msgstr ""
+
+#: src/Admin/class-campaignformpage.php:268
+msgid "Maximum of 150 characters per text block and 30 per button."
+msgstr ""
+
+#: src/Admin/class-campaignformpage.php:285
+msgid "Select at least one page."
+msgstr ""
+
+#: src/Admin/class-campaignformpage.php:288
+#: src/class-canvas.php:345
+msgid "My popup"
+msgstr ""
+
+#: src/Admin/class-campaignformpage.php:294
+msgid "Add an element to the popup."
+msgstr ""
+
+#: src/Admin/class-campaignformpage.php:301
+msgid "Complete the empty elements before saving."
+msgstr ""
+
+#: src/Admin/class-campaignformpage.php:304
+msgid "A button link is missing."
+msgstr ""
+
+#: src/Admin/class-campaignformpage.php:312
+msgid "Copy"
+msgstr ""
+
+#: src/Admin/class-campaignformpage.php:321
+msgid "Could not save the draft."
+msgstr ""
+
+#: src/Admin/class-campaignformpage.php:341
+msgid "Could not save the design."
 msgstr ""
 
 #: src/Admin/class-campaignformpage.php:353
@@ -348,6 +417,7 @@ msgstr ""
 #: src/Admin/class-campaignspage.php:262
 #: src/Admin/class-campaignspage.php:367
 #: src/Admin/class-campaignspage.php:368
+#: src/class-canvas.php:210
 msgid "Preview"
 msgstr ""
 
@@ -448,6 +518,7 @@ msgstr ""
 
 #: src/Admin/class-campaignformpage.php:748
 #: src/Admin/class-campaignformpage.php:750
+#: src/class-canvas.php:277
 msgid "Original"
 msgstr ""
 
@@ -552,6 +623,7 @@ msgid "Optional image."
 msgstr ""
 
 #: src/Admin/class-campaignformpage.php:933
+#: src/class-canvas.php:207
 msgid "Image"
 msgstr ""
 
@@ -567,6 +639,10 @@ msgstr ""
 msgid "Image placement"
 msgstr ""
 
+#: src/Admin/class-campaignformpage.php:956
+msgid "Unavailable"
+msgstr ""
+
 #: src/Admin/class-campaignformpage.php:964
 msgid "On narrow screens, side images automatically move above the content to keep the text readable. The selected side position is preserved on tablets and desktops."
 msgstr ""
@@ -577,10 +653,12 @@ msgid "Image framing"
 msgstr ""
 
 #: src/Admin/class-campaignformpage.php:971
+#: src/class-canvas.php:226
 msgid "Desktop and tablet"
 msgstr ""
 
 #: src/Admin/class-campaignformpage.php:974
+#: src/class-canvas.php:264
 #: src/Service/class-devicerulesservice.php:37
 msgid "Mobile"
 msgstr ""
@@ -595,6 +673,7 @@ msgstr ""
 
 #: src/Admin/class-campaignformpage.php:996
 #: src/Admin/class-campaignformpage.php:1033
+#: src/class-canvas.php:269
 #: src/Service/class-campaignimageservice.php:151
 #: src/Service/class-visualstyleservice.php:694
 msgid "Left"
@@ -604,12 +683,14 @@ msgstr ""
 #: src/Admin/class-campaignformpage.php:1005
 #: src/Admin/class-campaignformpage.php:1033
 #: src/Admin/class-campaignformpage.php:1042
+#: src/class-canvas.php:270
 #: src/Service/class-visualstyleservice.php:695
 msgid "Center"
 msgstr ""
 
 #: src/Admin/class-campaignformpage.php:996
 #: src/Admin/class-campaignformpage.php:1033
+#: src/class-canvas.php:271
 #: src/Service/class-campaignimageservice.php:154
 #: src/Service/class-visualstyleservice.php:696
 msgid "Right"
@@ -723,6 +804,7 @@ msgid "Large offer color"
 msgstr ""
 
 #: src/Admin/class-campaignformpage.php:1152
+#: src/class-canvas.php:332
 msgid "Text color"
 msgstr ""
 
@@ -760,6 +842,7 @@ msgid "Whole website, homepage, or specific locations."
 msgstr ""
 
 #: src/Admin/class-campaignformpage.php:1239
+#: src/class-canvas.php:224
 msgid "Devices"
 msgstr ""
 
@@ -768,6 +851,7 @@ msgid "All, mobile, or desktop."
 msgstr ""
 
 #: src/Admin/class-campaignformpage.php:1254
+#: src/class-canvas.php:248
 msgid "Start date"
 msgstr ""
 
@@ -776,6 +860,7 @@ msgid "Empty: from now."
 msgstr ""
 
 #: src/Admin/class-campaignformpage.php:1261
+#: src/class-canvas.php:249
 msgid "End date"
 msgstr ""
 
@@ -817,6 +902,7 @@ msgstr ""
 
 #: src/Admin/class-campaignformpage.php:1319
 #: src/Admin/class-campaignformpage.php:1349
+#: src/class-canvas.php:250
 msgid "Status"
 msgstr ""
 
@@ -835,6 +921,7 @@ msgid "Summary"
 msgstr ""
 
 #: src/Admin/class-campaignformpage.php:1357
+#: src/class-canvas.php:214
 msgid "Location"
 msgstr ""
 
@@ -1066,6 +1153,7 @@ msgid "Type: %1$s · Location: %2$s."
 msgstr ""
 
 #: src/Admin/class-campaignspage.php:245
+#: src/class-canvas.php:213
 msgid "Where"
 msgstr ""
 
@@ -1078,6 +1166,7 @@ msgid "Appearance timing"
 msgstr ""
 
 #: src/Admin/class-campaignspage.php:248
+#: src/class-canvas.php:242
 msgid "Frequency"
 msgstr ""
 
@@ -1152,6 +1241,7 @@ msgid "On load"
 msgstr ""
 
 #: src/Admin/class-campaignspage.php:550
+#: src/class-canvas.php:244
 msgid "Once per session"
 msgstr ""
 
@@ -1252,6 +1342,621 @@ msgstr ""
 #: src/Admin/class-welcomepage.php:85
 #: src/Service/class-campaignpresetservice.php:435
 msgid "Book now"
+msgstr ""
+
+#: src/class-canvas.php:201
+msgid "Spacing"
+msgstr ""
+
+#: src/class-canvas.php:202
+msgid "Close button"
+msgstr ""
+
+#: src/class-canvas.php:203
+msgid "Layout"
+msgstr ""
+
+#: src/class-canvas.php:204
+msgid "Animations"
+msgstr ""
+
+#: src/class-canvas.php:205
+msgid "Text"
+msgstr ""
+
+#: src/class-canvas.php:208
+msgid "Overlay"
+msgstr ""
+
+#: src/class-canvas.php:209
+msgid "Popup background"
+msgstr ""
+
+#: src/class-canvas.php:211
+msgid "Open the last saved design"
+msgstr ""
+
+#: src/class-canvas.php:212
+msgid "‹  Back to design"
+msgstr ""
+
+#: src/class-canvas.php:215
+msgid "Entire site"
+msgstr ""
+
+#: src/class-canvas.php:216
+msgid "Homepage only"
+msgstr ""
+
+#: src/class-canvas.php:217
+msgid "Specific pages"
+msgstr ""
+
+#: src/class-canvas.php:218
+msgid "Entire site except…"
+msgstr ""
+
+#: src/class-canvas.php:219
+msgid "Select the pages to exclude."
+msgstr ""
+
+#: src/class-canvas.php:220
+msgid "Search pages or posts"
+msgstr ""
+
+#: src/class-canvas.php:221
+msgid "No results"
+msgstr ""
+
+#: src/class-canvas.php:222
+msgid "First 50 results. Refine your search."
+msgstr ""
+
+#: src/class-canvas.php:223
+msgid "Search incomplete. Try again."
+msgstr ""
+
+#: src/class-canvas.php:225
+#: src/Service/class-devicerulesservice.php:28
+msgid "All devices"
+msgstr ""
+
+#: src/class-canvas.php:227
+#: src/Service/class-devicerulesservice.php:36
+msgid "Mobile only"
+msgstr ""
+
+#: src/class-canvas.php:228
+msgid "When"
+msgstr ""
+
+#: src/class-canvas.php:229
+msgid "Show"
+msgstr ""
+
+#: src/class-canvas.php:231
+msgid "After a delay"
+msgstr ""
+
+#: src/class-canvas.php:232
+#: src/Service/class-displaytimingservice.php:36
+msgid "On scroll"
+msgstr ""
+
+#: src/class-canvas.php:233
+msgid "On button or link click"
+msgstr ""
+
+#: src/class-canvas.php:234
+msgid "Seconds"
+msgstr ""
+
+#: src/class-canvas.php:235
+msgid "Percentage"
+msgstr ""
+
+#: src/class-canvas.php:236
+msgid "Only shown on pages that scroll vertically."
+msgstr ""
+
+#: src/class-canvas.php:237
+msgid "Paste this link into a Divi or WordPress button."
+msgstr ""
+
+#: src/class-canvas.php:238
+msgid "Link to open the popup"
+msgstr ""
+
+#: src/class-canvas.php:239
+msgid "Copy link"
+msgstr ""
+
+#: src/class-canvas.php:240
+msgid "Link copied"
+msgstr ""
+
+#: src/class-canvas.php:241
+msgid "Press Ctrl+C to copy"
+msgstr ""
+
+#: src/class-canvas.php:243
+msgid "Every visit"
+msgstr ""
+
+#: src/class-canvas.php:245
+msgid "Every few days"
+msgstr ""
+
+#: src/class-canvas.php:246
+msgid "Days"
+msgstr ""
+
+#: src/class-canvas.php:247
+msgid "Optional dates"
+msgstr ""
+
+#: src/class-canvas.php:251
+msgid "Undo"
+msgstr ""
+
+#: src/class-canvas.php:252
+msgid "Redo"
+msgstr ""
+
+#: src/class-canvas.php:253
+msgid "Duplicate popup"
+msgstr ""
+
+#: src/class-canvas.php:254
+msgid "Add an image, text or a button to save."
+msgstr ""
+
+#: src/class-canvas.php:256
+msgid "Save"
+msgstr ""
+
+#: src/class-canvas.php:257
+msgid "Publish changes"
+msgstr ""
+
+#: src/class-canvas.php:258
+msgid "Activate popup"
+msgstr ""
+
+#: src/class-canvas.php:259
+msgid "Apply and deactivate"
+msgstr ""
+
+#: src/class-canvas.php:260
+msgid "Save settings"
+msgstr ""
+
+#: src/class-canvas.php:261
+msgid "Apply and pause"
+msgstr ""
+
+#: src/class-canvas.php:262
+msgid "Unsaved changes"
+msgstr ""
+
+#: src/class-canvas.php:263
+msgid "Pending draft"
+msgstr ""
+
+#: src/class-canvas.php:265
+#: src/Service/class-devicerulesservice.php:33
+msgid "Desktop"
+msgstr ""
+
+#: src/class-canvas.php:266
+msgid "Tablet"
+msgstr ""
+
+#: src/class-canvas.php:267
+msgid "Maximum of 6 elements and 4 text blocks per popup."
+msgstr ""
+
+#: src/class-canvas.php:272
+msgid "Exit"
+msgstr ""
+
+#: src/class-canvas.php:273
+msgid "Entrance"
+msgstr ""
+
+#: src/class-canvas.php:274
+msgid "No animation"
+msgstr ""
+
+#: src/class-canvas.php:275
+#: src/Service/class-visualstyleservice.php:383
+msgid "Fade"
+msgstr ""
+
+#: src/class-canvas.php:276
+msgid "Zoom"
+msgstr ""
+
+#: src/class-canvas.php:278
+msgid "Square · 1:1"
+msgstr ""
+
+#: src/class-canvas.php:279
+msgid "Landscape · 3:2"
+msgstr ""
+
+#: src/class-canvas.php:280
+msgid "Wide · 2:1"
+msgstr ""
+
+#: src/class-canvas.php:281
+msgid "Portrait · 4:5"
+msgstr ""
+
+#: src/class-canvas.php:282
+msgid "Border"
+msgstr ""
+
+#: src/class-canvas.php:283
+msgid "Border color"
+msgstr ""
+
+#: src/class-canvas.php:284
+msgid "Border width"
+msgstr ""
+
+#: src/class-canvas.php:285
+msgid "Shadow"
+msgstr ""
+
+#: src/class-canvas.php:286
+msgid "Shadow color"
+msgstr ""
+
+#: src/class-canvas.php:287
+msgid "Intensity"
+msgstr ""
+
+#: src/class-canvas.php:288
+msgid "Blur"
+msgstr ""
+
+#: src/class-canvas.php:289
+msgid "Horizontal offset"
+msgstr ""
+
+#: src/class-canvas.php:290
+msgid "Vertical offset"
+msgstr ""
+
+#: src/class-canvas.php:291
+msgid "Crop"
+msgstr ""
+
+#: src/class-canvas.php:292
+msgid "Horizontal position"
+msgstr ""
+
+#: src/class-canvas.php:293
+msgid "Vertical position"
+msgstr ""
+
+#: src/class-canvas.php:294
+msgid "Image margin: 10 px"
+msgstr ""
+
+#: src/class-canvas.php:295
+msgid "Inner padding"
+msgstr ""
+
+#: src/class-canvas.php:296
+msgid "Gap"
+msgstr ""
+
+#: src/class-canvas.php:297
+msgid "The width adapts to the content up to 780 px."
+msgstr ""
+
+#: src/class-canvas.php:298
+msgid "Image position"
+msgstr ""
+
+#: src/class-canvas.php:299
+msgid "Follow block order"
+msgstr ""
+
+#: src/class-canvas.php:300
+msgid "Drag the image between blocks. Mobile uses the same order."
+msgstr ""
+
+#: src/class-canvas.php:301
+msgid "Image column"
+msgstr ""
+
+#: src/class-canvas.php:302
+msgid "On mobile, drag elements to reorder them."
+msgstr ""
+
+#: src/class-canvas.php:303
+msgid "In this popup"
+msgstr ""
+
+#: src/class-canvas.php:304
+msgid "Elements you add will appear here."
+msgstr ""
+
+#: src/class-canvas.php:305
+msgid "Spacer"
+msgstr ""
+
+#: src/class-canvas.php:306
+msgid "Add"
+msgstr ""
+
+#: src/class-canvas.php:308
+msgid "Your text here"
+msgstr ""
+
+#: src/class-canvas.php:309
+msgid "+ Spacer"
+msgstr ""
+
+#: src/class-canvas.php:310
+msgid "Adding a spacer replaces automatic gaps with manual spacing."
+msgstr ""
+
+#: src/class-canvas.php:311
+msgid "Popup settings"
+msgstr ""
+
+#: src/class-canvas.php:312
+msgid "‹  Back"
+msgstr ""
+
+#: src/class-canvas.php:313
+msgid "× color"
+msgstr ""
+
+#: src/class-canvas.php:314
+msgid "× size"
+msgstr ""
+
+#: src/class-canvas.php:315
+msgid "Color"
+msgstr ""
+
+#: src/class-canvas.php:316
+msgid "Corner radius"
+msgstr ""
+
+#: src/class-canvas.php:317
+msgid "Opacity"
+msgstr ""
+
+#: src/class-canvas.php:318
+msgid "Height"
+msgstr ""
+
+#: src/class-canvas.php:319
+msgid "Drag the spacer or use the arrows to move it. At 0 px it disappears in this view."
+msgstr ""
+
+#: src/class-canvas.php:321
+msgid "Choose image"
+msgstr ""
+
+#: src/class-canvas.php:322
+msgid "Use image"
+msgstr ""
+
+#: src/class-canvas.php:323
+msgid "Width"
+msgstr ""
+
+#: src/class-canvas.php:324
+msgid "Action"
+msgstr ""
+
+#: src/class-canvas.php:325
+msgid "Open link"
+msgstr ""
+
+#: src/class-canvas.php:326
+msgid "Close popup"
+msgstr ""
+
+#: src/class-canvas.php:327
+msgid "Link"
+msgstr ""
+
+#: src/class-canvas.php:328
+msgid "Button background"
+msgstr ""
+
+#: src/class-canvas.php:329
+msgid "Radius"
+msgstr ""
+
+#: src/class-canvas.php:330
+msgid "Horizontal padding"
+msgstr ""
+
+#: src/class-canvas.php:331
+msgid "Vertical padding"
+msgstr ""
+
+#: src/class-canvas.php:333
+msgid "Size"
+msgstr ""
+
+#: src/class-canvas.php:334
+msgid "Font weight"
+msgstr ""
+
+#: src/class-canvas.php:335
+msgid "Line height"
+msgstr ""
+
+#: src/class-canvas.php:336
+msgid "Alignment"
+msgstr ""
+
+#: src/class-canvas.php:337
+msgid "Move up"
+msgstr ""
+
+#: src/class-canvas.php:338
+msgid "Move down"
+msgstr ""
+
+#: src/class-canvas.php:339
+msgid "Delete"
+msgstr ""
+
+#: src/class-canvas.php:340
+msgid "Element kept because the image would exceed the height limit. Reduce its width or crop it first."
+msgstr ""
+
+#: src/class-canvas.php:341
+msgid "Duplicate element"
+msgstr ""
+
+#: src/class-canvas.php:342
+msgid "Add spacer below"
+msgstr ""
+
+#: src/class-canvas.php:343
+msgid "Saving…"
+msgstr ""
+
+#: src/class-canvas.php:344
+msgid "The design has changed. Check it again."
+msgstr ""
+
+#: src/class-canvas.php:346
+msgid "Check your session"
+msgstr ""
+
+#: src/class-canvas.php:347
+msgid "Open inactive copy"
+msgstr ""
+
+#: src/class-canvas.php:348
+msgid "Active"
+msgstr ""
+
+#: src/class-canvas.php:349
+msgid "Paused"
+msgstr ""
+
+#: src/class-canvas.php:350
+msgid "Inactive"
+msgstr ""
+
+#: src/class-canvas.php:351
+msgid "Draft saved · Live site unchanged"
+msgstr ""
+
+#: src/class-canvas.php:352
+msgid "Saved"
+msgstr ""
+
+#: src/class-canvas.php:353
+msgid "Could not save. Check your connection."
+msgstr ""
+
+#: src/class-canvas.php:354
+msgid "Popup name"
+msgstr ""
+
+#. translators: %s: CSS class.
+#: src/class-canvas.php:356
+#, php-format
+msgid "You can also use the CSS class %s. Each click opens the popup."
+msgstr ""
+
+#: src/class-canvas.php:357
+msgid "Reduce text, image size or spacing before activation."
+msgstr ""
+
+#. translators: %s: Device names.
+#: src/class-canvas.php:359
+#, php-format
+msgid "Height limit reached on %s. Reduce another element to make room."
+msgstr ""
+
+#: src/class-canvas.php:360
+msgid "Edit or drag"
+msgstr ""
+
+#. translators: %s: Numeric limit.
+#: src/class-canvas.php:362
+#, php-format
+msgid "Maximum of %s characters"
+msgstr ""
+
+#. translators: %s: Numeric limit.
+#: src/class-canvas.php:364
+#, php-format
+msgid "Limit: %s"
+msgstr ""
+
+#. translators: %s: Device names.
+#: src/class-canvas.php:366
+#, php-format
+msgid "Not activated. Shorten the content to fit on %s."
+msgstr ""
+
+#: src/class-canvas.php:367
+msgid "To the top"
+msgstr ""
+
+#: src/class-canvas.php:368
+msgid "From the top"
+msgstr ""
+
+#: src/class-canvas.php:369
+msgid "To the bottom"
+msgstr ""
+
+#: src/class-canvas.php:370
+msgid "From the bottom"
+msgstr ""
+
+#: src/class-canvas.php:371
+msgid "To the left"
+msgstr ""
+
+#: src/class-canvas.php:372
+msgid "From the left"
+msgstr ""
+
+#: src/class-canvas.php:373
+msgid "To the right"
+msgstr ""
+
+#: src/class-canvas.php:374
+msgid "From the right"
+msgstr ""
+
+#: src/class-canvas.php:375
+msgid "Exit duration"
+msgstr ""
+
+#: src/class-canvas.php:376
+msgid "Entrance duration"
+msgstr ""
+
+#: src/class-canvas.php:377
+msgid "Preview exit"
+msgstr ""
+
+#: src/class-canvas.php:378
+msgid "Preview entrance"
+msgstr ""
+
+#: src/class-canvas.php:439
+msgid "Close"
 msgstr ""
 
 #. translators: %s: product brand name.
@@ -1991,24 +2696,12 @@ msgstr ""
 msgid "The end date cannot be earlier than the start date."
 msgstr ""
 
-#: src/Service/class-devicerulesservice.php:28
-msgid "All devices"
-msgstr ""
-
 #: src/Service/class-devicerulesservice.php:29
 msgid "All"
 msgstr ""
 
 #: src/Service/class-devicerulesservice.php:32
 msgid "Desktop only"
-msgstr ""
-
-#: src/Service/class-devicerulesservice.php:33
-msgid "Desktop"
-msgstr ""
-
-#: src/Service/class-devicerulesservice.php:36
-msgid "Mobile only"
 msgstr ""
 
 #: src/Service/class-displayrulesservice.php:33
@@ -2033,10 +2726,6 @@ msgstr ""
 
 #: src/Service/class-displaytimingservice.php:33
 msgid "After a few seconds"
-msgstr ""
-
-#: src/Service/class-displaytimingservice.php:36
-msgid "On scroll"
 msgstr ""
 
 #: src/Service/class-frequencyservice.php:32
@@ -2221,10 +2910,6 @@ msgstr ""
 
 #: src/Service/class-visualstyleservice.php:380
 msgid "Shows immediately without movement."
-msgstr ""
-
-#: src/Service/class-visualstyleservice.php:383
-msgid "Fade"
 msgstr ""
 
 #: src/Service/class-visualstyleservice.php:384

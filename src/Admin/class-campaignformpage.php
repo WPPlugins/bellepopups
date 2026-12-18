@@ -195,7 +195,7 @@ final class CampaignFormPage {
 	public function find_pages(): void {
 		check_ajax_referer( 'bellepopups_canvas', 'nonce' );
 		if ( ! current_user_can( Capabilities::manage_plugin() ) ) {
-			wp_send_json_error( 'Sin permiso.', 403 );
+			wp_send_json_error( __( 'Permission denied.', 'bellepopups' ), 403 );
 		}
 		$query = sanitize_text_field( wp_unslash( $_POST['query'] ?? '' ) );
 		$types = $this->display_rules_service->get_location_post_types();
@@ -220,19 +220,19 @@ final class CampaignFormPage {
 	public function save_canvas(): void {
 		check_ajax_referer( 'bellepopups_canvas', 'nonce' );
 		if ( ! current_user_can( Capabilities::manage_plugin() ) ) {
-			wp_send_json_error( 'Sin permiso.', 403 );
+			wp_send_json_error( __( 'Permission denied.', 'bellepopups' ), 403 );
 		}
 		$id = absint( $_POST['id'] ?? 0 );
 		$old = $id ? $this->repository->find( $id ) : null;
 		if ( $id && ( ! $old || ! Canvas::read( $id ) ) ) {
-			wp_send_json_error( 'Campaña no disponible.' );
+			wp_send_json_error( __( 'Campaign unavailable.', 'bellepopups' ) );
 		}
 		if ( ! isset( $_POST['model'], $_POST['rules'] ) || ! is_string( $_POST['model'] ) || ! is_string( $_POST['rules'] ) ) {
-			wp_send_json_error( 'Recarga el editor antes de guardar.' );
+			wp_send_json_error( __( 'Reload the editor before saving.', 'bellepopups' ) );
 		}
 		$input = json_decode( wp_unslash( $_POST['model'] ), true ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Canvas::clean sanitizes each field after JSON decoding.
 		if ( ! is_array( $input ) || ! isset( $input['blocks'] ) || ! is_array( $input['blocks'] ) ) {
-			wp_send_json_error( 'El diseño está incompleto. No se han guardado cambios.' );
+			wp_send_json_error( __( 'The design is incomplete. No changes were saved.', 'bellepopups' ) );
 		}
 		$model = Canvas::clean( $input );
 		$existing = $id ? Canvas::read( $id ) : array();
@@ -242,13 +242,13 @@ final class CampaignFormPage {
 			return count( $blocks ) - count( wp_list_filter( $blocks, array( 'kind' => 'spacer' ) ) );
 		};
 		if ( $content( $model['blocks'] ) > max( 6, $content( $previous ) ) ) {
-			wp_send_json_error( 'Máximo 6 elementos por promoción.' );
+			wp_send_json_error( __( 'Maximum of 6 elements per promotion.', 'bellepopups' ) );
 		}
 		foreach ( array( 'image' => 1, 'button' => 1, 'text' => 4 ) as $kind => $maximum ) {
 			$items = wp_list_filter( $model['blocks'], array( 'kind' => $kind ) );
 			$prior = wp_list_filter( $previous, array( 'kind' => $kind ) );
 			if ( count( $items ) > max( $maximum, count( $prior ) ) ) {
-				wp_send_json_error( 'Máximo 4 textos, una imagen y un botón.' );
+				wp_send_json_error( __( 'Maximum of 4 text blocks, one image and one button.', 'bellepopups' ) );
 			}
 			if ( 'image' === $kind ) {
 				continue;
@@ -265,14 +265,14 @@ final class CampaignFormPage {
 			$before = $lengths( $prior );
 			foreach ( $lengths( $items ) as $position => $length ) {
 				if ( $length > max( 'text' === $kind ? 150 : 30, $before[ $position ] ?? 0 ) ) {
-					wp_send_json_error( 'Máximo 150 caracteres por texto y 30 por botón.' );
+					wp_send_json_error( __( 'Maximum of 150 characters per text block and 30 per button.', 'bellepopups' ) );
 				}
 			}
 		}
 		$data = $this->get_campaign_data( $old );
 		$rules = json_decode( wp_unslash( $_POST['rules'] ), true ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Only allowlisted fields are read and sanitized individually below.
 		if ( ! is_array( $rules ) || array_diff( Canvas::RULES, array_keys( $rules ) ) ) {
-			wp_send_json_error( 'Recarga el editor antes de guardar.' );
+			wp_send_json_error( __( 'Reload the editor before saving.', 'bellepopups' ) );
 		}
 		foreach ( Canvas::RULES as $field ) {
 			if ( 'page_ids' === $field ) {
@@ -282,26 +282,26 @@ final class CampaignFormPage {
 			}
 		}
 		if ( ! $this->display_rules_service->scope_exists( $data['display_scope'] ) || ( in_array( $data['display_scope'], array( 'specific_pages', 'except_pages' ), true ) && ! $this->display_rules_service->filter_public_page_ids( $data['page_ids'] ) ) ) {
-			wp_send_json_error( 'Selecciona al menos una página.' );
+			wp_send_json_error( __( 'Select at least one page.', 'bellepopups' ) );
 		}
 		$data['type'] = 'modal';
-		$data['title'] = sanitize_text_field( wp_unslash( $_POST['title'] ?? '' ) ) ?: 'Mi popup';
+		$data['title'] = sanitize_text_field( wp_unslash( $_POST['title'] ?? '' ) ) ?: __( 'My popup', 'bellepopups' );
 		$data['status'] = sanitize_key( $_POST['status'] ?? 'draft' );
 		$data['button_enabled'] = '0';
 		$data['bg_color'] = $model['paper'];
 		$data['message'] = $data['title'];
 		if ( ! $content( $model['blocks'] ) ) {
-			wp_send_json_error( 'Añade un elemento al popup.' );
+			wp_send_json_error( __( 'Add an element to the popup.', 'bellepopups' ) );
 		}
 		foreach ( $model['blocks'] as $b ) {
 			if ( 'spacer' === $b['kind'] ) {
 				continue;
 			}
 			if ( 'image' === $b['kind'] ? ! $b['id'] : '' === $b['text'] ) {
-				wp_send_json_error( 'Completa los elementos vacíos antes de guardar.' );
+				wp_send_json_error( __( 'Complete the empty elements before saving.', 'bellepopups' ) );
 			}
 			if ( 'button' === $b['kind'] && 'link' === $b['action'] && ! $b['href'] ) {
-				wp_send_json_error( 'Falta el enlace de un botón.' );
+				wp_send_json_error( __( 'A button link is missing.', 'bellepopups' ) );
 			}
 		}
 		$intent = sanitize_key( $_POST['operation'] ?? 'save' );
@@ -309,7 +309,7 @@ final class CampaignFormPage {
 			$id = 0;
 			$old = null;
 			$data['status'] = 'draft';
-			$data['title'] .= ' · Copia';
+			$data['title'] .= ' · ' . __( 'Copy', 'bellepopups' );
 		}
 		if ( 'on_click' === $data['trigger_type'] ) {
 			$data['frequency_type'] = 'always';
@@ -318,7 +318,7 @@ final class CampaignFormPage {
 			$pending = array( 'model' => $model, 'data' => $data );
 			update_post_meta( $id, Canvas::DRAFT, wp_slash( $pending ) );
 			if ( get_post_meta( $id, Canvas::DRAFT, true ) !== $pending ) {
-				wp_send_json_error( 'No se pudo guardar el borrador.' );
+				wp_send_json_error( __( 'Could not save the draft.', 'bellepopups' ) );
 			}
 			$this->canvas_success( $id, 'active', true );
 		}
@@ -338,7 +338,7 @@ final class CampaignFormPage {
 			} else {
 				$this->repository->update_status( $id, 'draft' );
 			}
-			wp_send_json_error( 'No se pudo guardar el diseño.' );
+			wp_send_json_error( __( 'Could not save the design.', 'bellepopups' ) );
 		}
 		delete_post_meta( $id, Canvas::DRAFT );
 		$this->canvas_success( $id, $data['status'], false );
@@ -953,7 +953,7 @@ final class CampaignFormPage {
 											<input id="bellepopups-image-layout-<?php echo esc_attr( $layout ); ?>" type="radio" name="image_layout" value="<?php echo esc_attr( $layout ); ?>" <?php checked( $data['image_layout'], $layout ); ?> aria-describedby="bellepopups-image-layout-message bellepopups-responsive-image-help" data-bellepopups-image-layout data-bellepopups-option-label="<?php echo esc_attr( $layout_data['label'] ); ?>" />
 											<span class="bellepopups-option-preview bellepopups-option-preview--image bellepopups-option-preview--image-<?php echo esc_attr( $layout ); ?>" aria-hidden="true"><span></span></span>
 											<span class="bellepopups-radio-card__body">
-												<span class="bellepopups-radio-card__title"><?php echo esc_html( $layout_data['label'] ); ?></span>
+												<span class="bellepopups-radio-card__title" data-unavailable="<?php echo esc_attr__( 'Unavailable', 'bellepopups' ); ?>"><?php echo esc_html( $layout_data['label'] ); ?></span>
 											</span>
 										</label>
 									<?php endforeach; ?>

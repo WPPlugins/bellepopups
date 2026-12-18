@@ -4,11 +4,11 @@ Tags: popup, popup builder, modal, promotions, accessibility
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.3.51
+Stable tag: 0.3.52
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Create a responsive WordPress popup with an image, text and a button. Preview three layouts and choose where, when and how often it appears.
+Build a popup with an image, text and a button. Choose when and where it appears.
 
 == Description ==
 
@@ -24,7 +24,7 @@ Turn a product photo and a short message into a timed promotion, a booking invit
 6. Save the design to open the display settings. Select the pages, devices, trigger, frequency and optional dates. Keep the popup inactive until you have checked all three views and the link.
 7. Choose Active and save the settings. Test the page as a visitor. Pause the popup in My popups when the offer ends.
 
-The visual editor currently uses Spanish labels. The English screenshots show translated labels for guidance. Look for Crear popup, Agregar, Guardar and Mis popups in the editor.
+The editor follows your WordPress profile language. English and Spanish are included. Changing the editor language does not translate saved popup content.
 
 = One design across three screens =
 
@@ -97,60 +97,12 @@ Uninstalling the plugin preserves saved notices to avoid accidental loss.
 
 == Changelog ==
 
+= 0.3.52 =
+* The visual editor now follows the WordPress admin language. Includes Spanish translations for controls, accessible labels and validation messages.
+
 = 0.3.51 =
 
 * Keep the chosen crop when fitting a stacked image on short screens. Reserve room for the close button below the WordPress toolbar.
-
-= 0.3.50 =
-
-* Place the close button outside every new editor popup and use 10 px insets for image layouts.
-
-= 0.3.49 =
-
-* Extend side photos to match taller text while keeping the 10 px top and bottom insets.
-
-= 0.3.48 =
-
-* Choose contrasting button text when its color is missing or invalid.
-
-= 0.3.47 =
-
-* Use 10 px around side-by-side photos.
-* Fit desktop width automatically to text, buttons and image column proportions, up to 780 pixels.
-
-= 0.3.44 =
-
-* Choose left, right or block order separately for desktop and tablet.
-
-= 0.3.43 =
-
-* Fill the photo column on short landscape screens without stretching the image.
-
-= 0.3.41 =
-
-* Recover popups after rotation and fit photo layouts on short landscape screens.
-
-= 0.3.40 =
-
-* Restore page and post search and check all layout heights before activation.
-
-= 0.3.39 =
-
-* Prevent deletion from expanding images beyond the layout limit.
-* Restart editor previews independently when switching effects.
-
-= 0.3.38 =
-
-* Discard rejected image selections across all device views.
-* Match the WordPress menu icon to the editor.
-
-= 0.3.36 =
-
-* Recheck stored campaign dates in the browser to prevent expired offers on cached pages.
-* Limit popup height during editing. New popup designs cannot scroll internally.
-* Keep keyboard focus on the close icon when a popup opens and bring focused actions into view.
-* Added a blank visual popup editor with responsive previews and draggable elements.
-* Updated the welcome screen and popup list. Existing campaigns keep their original editor.
 
 = 0.2.2 =
 
@@ -173,69 +125,3 @@ Uninstalling the plugin preserves saved notices to avoid accidental loss.
 * Improved the responsive editor preview, template gallery, image controls, and mobile image framing.
 * Improved modal accessibility, conditional controls, and compatibility with Divi Visual Builder.
 * Preserved the appearance of existing 0.1.x campaigns until a new style is chosen.
-
-= 0.1.7 =
-
-* Enlarged the campaign editor preview on wide screens while preserving responsive geometry.
-* Clarified image overlay controls and draft saving, including clean state after a successful first save.
-* Added a subtle campaign entrance that respects reduced-motion preferences.
-
-= 0.1.6 =
-
-* Prevented public campaign runtime from starting inside Divi Visual Builder.
-* Kept modal dismissal behavior consistent for visitors, administrators, and other logged-in users.
-* Preserved click-through and tap-through protection and normal frontend behavior.
-
-= 0.1.5 =
-
-* Modal popups can now be closed by clicking outside their content.
-* Improved compatibility with visual editors after a popup is closed.
-* Preserved keyboard navigation and focus restoration.
-* Improved reliability when saving campaign drafts.
-
-= 0.1.4 =
-
-* Improved keyboard navigation for modal popups.
-* Kept focus inside the popup while it is open.
-* Restored focus correctly when the popup closes.
-* Improved accessibility without changing page button or link behavior.
-
-= 0.1.3 =
-
-* Fixed the BellePopups brand display in translated admin interfaces.
-* Prevented language packs from altering the product name.
-
-= 0.1.2 =
-
-* Added independent mobile image height and positioning controls while preserving desktop and tablet framing and existing campaign settings.
-* Added campaign saving from any step of the editor.
-* Added draft saving without requiring every campaign field to be completed first.
-* Preserved each campaign's active or paused status when saving changes.
-* Improved the responsive action bar on narrow screens.
-* Corrected the canonical slide-in thumbnail when using a side image.
-* Included complete Spanish translations in the plugin package for immediate localization.
-
-= 0.1.1 =
-
-* Unified campaign rendering across the editor, functional preview, frontend, and campaign thumbnails.
-* Improved responsive behavior based on the popup's real available width, including safe side-image stacking without image cropping.
-* Added viewport height limits, internal scrolling, and automatic recalculation after resize, orientation, and image-loading changes.
-* Replaced isolated color pickers with synchronized visible HEX fields, color pickers, quick presets, and live contrast guidance.
-* Derived button hover, focus, and active states from the saved campaign colors instead of fixed palette values.
-
-= 0.1.0 =
-
-* Initial plugin structure.
-* BellePopups admin menu.
-* Clean welcome screen and plugin entry point.
-* Private internal post type for visual notices.
-* Admin screens to create and edit basic notices.
-* Frontend rendering for active notices with manual close control.
-* Basic display rules for the whole website, home page, or selected locations.
-* Basic trigger options: on page load, after a delay, or on scroll.
-* Basic close frequency using browser storage, without plugin cookies.
-* Basic visual settings for each notice: colors, borders, and button shape.
-* Quick actions in the list screen to activate, pause, or move notices to the trash.
-* Basic scheduling with optional start and end dates, without cron-based status changes.
-* Device rules for all devices, desktop, or mobile.
-* Basic templates for common campaign types without automatically saving anything.

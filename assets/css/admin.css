@@ -9263,7 +9263,7 @@ body.bellepopups_page_bellepopups-campaigns:has(.bellepopups-admin--form) #wpfoo
 }
 
 .bellepopups-admin--form .bellepopups-choice-field--image-layout .bellepopups-radio-card.is-unavailable .bellepopups-radio-card__title::after {
-	content: "No disponible";
+	content: attr(data-unavailable);
 	display: block;
 	margin-top: 4px;
 	color: rgba(44, 44, 44, 0.62);

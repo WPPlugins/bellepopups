@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: BellePopups
- * Description: Guided, responsive, and accessible popups, banners, and notices without a complex builder.
- * Version: 0.3.51
+ * Description: Build a popup with an image, text and a button. Choose when and where it appears.
+ * Version: 0.3.52
  * Author: BelleWeb
  * Text Domain: bellepopups
  * Domain Path: /languages
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'BELLEPOPUPS_VERSION', '0.3.51' );
+define( 'BELLEPOPUPS_VERSION', '0.3.52' );
 define( 'BELLEPOPUPS_BRAND_NAME', 'BellePopups' );
 define( 'BELLEPOPUPS_FILE', __FILE__ );
 define( 'BELLEPOPUPS_PATH', plugin_dir_path( __FILE__ ) );
